@@ -60,12 +60,12 @@ class Compiled:
     def read(self, text: str) -> Reading:
         return self.reader.read(text, self.rt.state())
 
-    def _line(self, turn: int, say: Say | str) -> Line:
-        text = say if isinstance(say, str) else self.bundle.text(say)
-        return self.voice.pick(self.note(Speech(turn=turn, text=text, voice=self.agent.voice)))
+    def _lines(self, turn: int, say: Say | str) -> list[Line]:
+        texts = [say] if isinstance(say, str) else self.bundle.texts(say)
+        return [self.voice.pick(self.note(Speech(turn=turn, text=t, voice=self.agent.voice))) for t in texts]
 
     def greeting(self) -> Line:
-        line = self._line(0, Say("greeting"))
+        line = self._lines(0, Say("greeting"))[0]
         self.log.append(("agent", line.text))
         return line
 
@@ -87,14 +87,15 @@ class Compiled:
         self.last = []
         try:
             async for say in self._say(turn, reading, route, st):
-                line = self._line(turn.id, say)
+                lines = self._lines(turn.id, say)
                 if not st.said:
                     st.think_ms = (time.perf_counter() - start) * 1000
-                st.said.append(line.text)
-                self.last.append(line)
-                if line.pcm is None:
-                    st.live_chars += len(line.text)
-                yield line
+                st.said += [x.text for x in lines]
+                self.last += lines  # all of it, so that repeating a reply that was cut off still ends in its question
+                for line in lines:
+                    if line.pcm is None:
+                        st.live_chars += len(line.text)
+                    yield line
         finally:
             if st.said:
                 self.log.append(("agent", " ".join(st.said)))

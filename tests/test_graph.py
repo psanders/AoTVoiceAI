@@ -45,3 +45,13 @@ def test_a_long_no_does_not_hang_up(rt):
 def test_the_llm_can_hand_a_turn_back(rt):
     assert rt.route("book_visit", {"day": "tuesday", "made_up": "x"}).say and rt.state().known["day"] == "tuesday"
     assert rt.route("made_up", {}) is None
+
+
+def test_a_wrong_name_is_asked_again(rt):
+    take(rt, "book_visit", choice="cleaning", weekday="tuesday", time="10:00", open="Safia Bennett")
+    assert rt.state().asked == "confirm"
+    m = take(rt, "inform", open="__invalid__")
+    assert [s.line for s in m.say] == ["book_visit.4.invalid"] and rt.state().wrong == "Safia Bennett"
+    m = take(rt, "inform", open="Sofia Bennett")
+    assert m.say[-1].vars["name"] == "Sofia Bennett" and rt.state().asked == "confirm" and not rt.state().wrong
+    assert take(rt, "affirm").calls[0][1]["name"] == "Sofia Bennett"

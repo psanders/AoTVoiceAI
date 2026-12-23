@@ -37,8 +37,11 @@ Fields
 - tasks: what the caller can get done. Every tool must be used. One task can't have two slots of the same kind.
 - steps: fill the fields of that kind of step and leave the others as "" or [].
   - collect: slot, say (the question), invalid_say (the value is outside the allowed ones: say what is allowed and ask
-    again). invalid_say is "" for free values such as names.
-  - confirm: say (the summary, as a question).
+    again). For a free value such as a name, invalid_say answers "that's not my name": apologize briefly and ask them
+    to spell it.
+  - confirm: say (the summary, as a question). When it comes before a tool that writes down a free value no earlier tool
+    has checked, read the value back in a sentence of its own, after the first one: "So that's {{day}} at {{time}}. The
+    name is {{name}}. Shall I book it?"
   - call: tool, arguments (slot = the parameter name, source = the slot that fills it) and outcomes, exactly the ones
     the tool declares.
 - outcomes, then:
@@ -58,7 +61,7 @@ Lines
 - {{variable}} inserts a value: a slot already collected or a field a tool returned in an earlier or this same outcome. Days are said
   "Friday", times "nine thirty", choices as their value.
 - Every combination of variables in a line is recorded in advance, so use as few variables per line as you can, and
-  never a name. A line with more than {CLIP_LIMIT} combinations can't be recorded.
+  a free value only where a confirm reads it back. A line with more than {CLIP_LIMIT} combinations can't be recorded.
 - When a line reports on a value the caller gave (a full day, a taken time), say the value, not "that day". The caller
   can only notice a misheard value when it is said.
 - Follow the order and the rules the prompt gives for each task.

@@ -2,6 +2,7 @@
 
 import datetime as dt
 import re
+from difflib import SequenceMatcher
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 ONES = "zero one two three four five six seven eight nine ten eleven twelve".split()
@@ -151,7 +152,8 @@ well so actually want need have like about what when where how who why which one
 free available all done set it's that's i'm i've i'd i'll what's he she they with for under from of same again dear honey pardon what
 never mind nothing whatever anything something put name spelled capital goodbye bye wait hold hang let's can't don't won't maybe
 still already again right great perfect problem emergency really very pretty bit quick late early now then tomorrow today morning
-afternoon noon should did has had been be if because cause does going gonna""".split()) | set(WEEKDAYS)
+afternoon noon should did has had been be if because cause does going gonna thirteen fourteen fifteen sixteen seventeen eighteen
+nineteen twenty thirty forty fifty hundred o'clock am pm noon half past quarter correct ah oh""".split()) | set(WEEKDAYS) | set(ONES)
 
 
 def _name_words(s: str) -> list[str]:
@@ -187,4 +189,72 @@ def parse_name(text: str, expecting: bool = False) -> str | None:
     if not found:
         return None
     name = max(found, key=lambda f: (min(f[1], 2), f[0]))[2]
+    name = re.sub(r"\b(\w+)(?: \1\b)+", r"\1", name, flags=re.I)  # "Leo, Leo Ramirez"
     return " ".join(w[0].upper() + w[1:] for w in name.split())
+
+
+_AS_IN = re.compile(r"\b([a-z])\s+(?:as in|for|like)\s+\w+", re.I)
+_LETTERS = re.compile(r"(?<![\w'])[a-z](?:[\s,.-]+[a-z](?![\w']))+", re.I)
+
+
+def spelled(text: str) -> tuple[list[str], str]:
+    """Words the caller spelled out ("s o f i a", "f as in Frank", "double t"), and the rest of the sentence."""
+    t = _AS_IN.sub(r"\1", re.sub(r"\bdouble[\s-]+([a-z])\b", r"\1 \1", text, flags=re.I))
+    runs = [re.sub(r"[^a-z]", "", m.group().lower()) for m in _LETTERS.finditer(t)]
+    return ([r for r in runs if len(r) > 2], _LETTERS.sub(" ", t)) if any(len(r) > 2 for r in runs) else ([], text)
+
+
+def _alike(a: str, b: str) -> float:
+    return SequenceMatcher(None, a.lower(), b.lower()).ratio()
+
+
+def _spell_into(name: str, run: str) -> str:
+    """Put spelled letters where they belong: in place of the word they resemble, or of the whole name."""
+    words = name.split()
+    if not words:
+        return run.capitalize()
+    if any(w.lower().startswith(run) for w in words):
+        return name  # already right, or they were cut off before the last letters
+    options = []
+    for r in (run, run[1:]) if len(run) > 3 else (run,):  # "with an o s o f i a"
+        options += [(_alike(r, w), len(r), [*words[:i], r.capitalize(), *words[i + 1 :]]) for i, w in enumerate(words)]
+        if len(words) == 2:
+            cut = max(range(1, len(r)), key=lambda c: _alike(r[:c], words[0]) + _alike(r[c:], words[1]))
+            options.append((_alike(r, "".join(words)), len(r), [r[:cut].capitalize(), r[cut:].capitalize()]))
+    return " ".join(max(options)[2])
+
+
+def fix_name(text: str, before: str, asked: bool) -> str | None:
+    """The name after a correction. INVALID when the caller only says that it is wrong, None when they don't talk about it.
+
+    `asked`: we just asked for the name, so a bare word is one."""
+    runs, rest = spelled(text)
+    rest = re.sub(r"\b(?:and )?not [A-Z][\w'-]*", " ", rest.replace("’", "'"))  # "Sofia, not Safia"
+    rest = re.sub(r"^\W*(?:(?:no|nope|yes|yeah|actually|sorry|but)\b[\s,.]*)+", "", rest, flags=re.I)
+    said = parse_name(rest, True)
+    if runs:  # "Priya, p r i y a, Nair"
+        said = max(said or "", parse_name(re.sub(r"[\s,.]+", " ", rest), True) or "", key=lambda n: len(n.split()))
+    if said and not asked and not all(re.search(r"\b" + re.escape(w) + r"\b", rest) for w in said.split()):
+        said = None  # "go ahead" has no capitals, so it is not a name
+    words = before.split()
+    if said and " " not in said and len(words) > 1:
+        i = max(range(len(words)), key=lambda i: _alike(said, words[i]))
+        if m := re.search(r"\b(first|last|sur)\s?name\b", rest, re.I):
+            i = 0 if m.group(1).lower() == "first" else len(words) - 1
+        elif _alike(said, words[i]) < 0.5:
+            i = -1
+        said = " ".join([*words[:i], said, *words[i + 1 :]]) if i >= 0 else said if asked or runs else None
+    elif said and " " not in said and not asked and not runs and _alike(said, before) < 0.5:
+        said = None
+    if runs:
+        fits = lambda n: max((_alike(r, w) for r in runs for w in [*n.split(), n.replace(" ", "")]), default=0)
+        name = max(before, said or "", key=fits)
+        for r in runs:
+            name = _spell_into(name, r)
+        return name
+    if said:
+        return said
+    for s in re.split(r"(?<=[.?!])\s+", re.sub(r"^\W*no\b[.,\s]+(?=(the|my) name\W*$)", "wrong ", text, flags=re.I)):
+        if re.search(r"(?<!other )\bname\b(?! of)", s, re.I) and re.search(r"\b(not|isn't|wrong|incorrect|misspelled)\b", s, re.I):
+            return INVALID
+    return None

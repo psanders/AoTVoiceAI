@@ -58,8 +58,21 @@ class Reader:
             out["open"] = n
         return out
 
+    def _fixed(self, text: str, st: CallState) -> str | None:
+        """What a name becomes when the caller corrects or spells it."""
+        asked = st.asked == "slot" and V.kind(self.g.slots[st.slot]) == "open"
+        before = st.wrong or next((v for s, v in st.known.items() if V.kind(self.g.slots[s]) == "open"), "")
+        if asked and (st.wrong or V.spelled(text)[0]) or before and st.asked in ("confirm", "change"):
+            fixed = V.fix_name(text, before, asked)
+            if st.asked == "change" and not fixed and re.fullmatch(r"\W*(the|my)?\s*name\W*", text, re.I):
+                fixed = V.INVALID
+            return fixed if fixed != before or asked else None
+        return None
+
     def _labels(self, text: str, st: CallState) -> tuple[list[str], dict[str, str]]:
         ents = self._values(text, st)
+        if fixed := self._fixed(text, st):
+            return ["inform"], {**ents, "open": fixed}
         whole = self.matcher.match(text)
         real = lambda l: l in self.g.tasks or l in self.g.answers
         found = [whole]
@@ -84,6 +97,11 @@ class Reader:
                 if len(words) > n and l in ("affirm", "deny") and p >= SURE:
                     labels = [l] + [x for x in labels if x not in (OFF_MAP, "inform")]
                     break
+        if st.asked in ("confirm", "offer") and "goodbye" in labels:
+            # "Yep, that's right. Hang on, buddy." is a yes, and hanging up would lose it.
+            words = re.findall(r"[\w']+", text)
+            if any((m := self.matcher.match(" ".join(words[:n])))[0] == "affirm" and m[1] >= SURE for n in (1, 2, 3)):
+                labels = ["affirm"]
         if st.task and "affirm" in labels and st.asked in ("confirm", "offer"):
             labels = [l for l in labels if l != st.task]  # "yes, cancel it" is a yes, not a new request
         if "open" in ents and set(labels) & (set(CONTROLS) - {"inform", "affirm"}) and not V.parse_name(text) and " " not in ents["open"]:
@@ -113,6 +131,8 @@ class Reader:
             return False
         if self._aside(text, labels, ents):
             return False
+        if V.spelled(text)[0] or st.wrong and st.asked == "slot":
+            return False  # nobody can tell which letter is the last one
         if st.asked == "slot" and (want := V.kind(self.g.slots[st.slot])) in ents:
             return want != "open" or " " in ents["open"]  # a first name alone is often followed by the last
         if st.asked in ("none", "more") and not ents and set(labels) <= {OFF_MAP, "inform", "greet", "affirm", "repeat"} and len(words) < 4:

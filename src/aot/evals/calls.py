@@ -33,7 +33,8 @@ What you want: {goal['goal']}
 Your name, if asked: {goal['name'] or 'Alex Reed'}
 
 Say only your next line, as spoken words: usually one short sentence, sometimes a fragment. Answer what you are asked and
-don't give everything at once. Stay in character and never help the agent do its job. If the agent gets something wrong, say so. When you
+don't give everything at once. Stay in character and never help the agent do its job. If the agent gets something wrong, say so. You hear
+the agent, you don't read it: a name spelled differently that sounds like yours is right. When you
 have what you wanted and the agent asks if there is anything else, say you're done. If the agent fails the same way three
 times, say you'll call later and append [HANGUP]. After the goodbyes, reply only [HANGUP]."""
     talk = "\n".join(f"{'Clinic' if w == 'agent' else 'You'}: {t}" for w, t in log)

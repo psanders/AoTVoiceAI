@@ -20,6 +20,13 @@
     - { userInput: "no, make it Thursday", said: "Thursday at two" }
     - { userInput: "Actually three o'clock is better", said: "Thursday at three" }
     - { userInput: "yes", calls: [[book_visit, { service: whitening, day: thursday, time: "15:00", name: Sam Lee }]] }
+- ref: fix-the-name
+  conversation:
+    - { userInput: "I'd like to book a cleaning on Tuesday at ten" }
+    - { userInput: "Safia Bennett.", said: "The name is Safia Bennett." }
+    - { userInput: "No, that's not my name.", said: "spell" }
+    - { userInput: "s o f i a", said: "The name is Sofia Bennett." }
+    - { userInput: "Yes.", calls: [[book_visit, { service: cleaning, day: tuesday, time: "10:00", name: Sofia Bennett }]] }
 - ref: move
   conversation:
     - { userInput: "I need to move my Thursday cleaning to Friday", said: "name" }

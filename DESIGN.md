@@ -13,6 +13,7 @@ Test one claim: most of a phone call can run without an LLM or a TTS API, becaus
 | Variable replies | Every combination recorded as a whole sentence, up to a limit per line (200). Past it, or for open values, live TTS. The report shows which. |
 | Baseline | A standard Pipecat bot (STT, LLM, TTS) from the same YAML, on the same calls. |
 | Spend | $25 total across Anthropic and Deepgram. Log estimates, stop at the limit. |
+| Names | The booking summary reads the name back: "So that's Tuesday at ten. The name is Sofia Bennett. Shall I book it?" Only the middle sentence is live, fetched while the first recording plays. A correction replaces the part it sounds like. "That's not my name" asks for the spelling. A spelling that sounds the same (Pria, Priya) can't be noticed. |
 | Joining clips | Back to back, no added pause. A 0.5 s pause measured closer to one take, but Pedro heard no real difference. |
 | Done when | Up to 3 tuning rounds, then one final run on held-out calls never tuned against. Report the numbers as they are. |
 

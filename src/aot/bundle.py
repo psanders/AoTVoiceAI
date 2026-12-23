@@ -23,11 +23,11 @@ def clip_file(voice: str, text: str) -> str:
 def expand(graph: Graph, limit: int = CLIP_LIMIT) -> tuple[dict[str, list[str]], dict[str, str]]:
     """Every sentence to record per line, and the lines that stay live with the reason."""
     clips, live = {}, {}
-    for line, text in graph.lines().items():
+    for line, text in ((n, p) for n in graph.lines() for p in graph.parts(n)):
         names = names_in(text)
         schemas = [graph.variables[n] for n in names]
         if any(V.kind(s) == "open" for s in schemas):
-            live[line] = "it has an open value"
+            live[line] = f"open value: {text}"
             continue
         count = 1
         for s in schemas:
@@ -35,12 +35,12 @@ def expand(graph: Graph, limit: int = CLIP_LIMIT) -> tuple[dict[str, list[str]],
         if count > limit:
             live[line] = f"{count} combinations"
             continue
-        clips[line] = [render(graph, line, dict(zip(names, c))) for c in itertools.product(*(s["enum"] for s in schemas))]
+        clips.setdefault(line, []).extend(
+            render(graph, text, dict(zip(names, c))) for c in itertools.product(*(s["enum"] for s in schemas)))
     return clips, live
 
 
-def render(graph: Graph, line: str, vars: dict[str, str]) -> str:
-    text = graph.lines()[line]
+def render(graph: Graph, text: str, vars: dict[str, str]) -> str:
     for n in names_in(text):
         text = text.replace("{" + n + "}", V.spoken(graph.variables[n], vars[n]))
     return text[:1].upper() + text[1:]
@@ -59,8 +59,12 @@ class Bundle:
         self.graph, self.voice = Graph.model_validate(d["graph"]), d["voice"]
         self.matcher = Matcher.load(self.path / "matcher.npz")
 
+    def texts(self, say: Say) -> list[str]:
+        """What to say, in the pieces it was recorded in."""
+        return [render(self.graph, p, say.vars) for p in self.graph.parts(say.line)]
+
     def text(self, say: Say) -> str:
-        return render(self.graph, say.line, say.vars)
+        return " ".join(self.texts(say))
 
     def clip(self, voice: str, text: str) -> bytes | None:
         """The recording of these words in this voice, if there is one."""

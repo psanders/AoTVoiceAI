@@ -116,12 +116,18 @@ class Graph(BaseModel):
             for i, s in enumerate(t.steps):
                 if s.kind != "call":
                     out[f"{t.name}.{i}"] = s.say
-                if s.kind == "collect" and kind(self.slots[s.slot]) != "open":
+                if s.kind == "collect":
                     out[f"{t.name}.{i}.invalid"] = s.invalid_say
                 for o in s.outcomes:
                     if o.say:
                         out[f"{t.name}.{i}.{o.outcome}"] = o.say
         return out
+
+
+    def parts(self, line: str) -> list[str]:
+        """A line as it is recorded. When it has an open value, only the sentence with the value is spoken live."""
+        text = self.lines()[line]
+        return re.split(r"(?<=[.?!])\s+", text) if any(kind(self.variables[n]) == "open" for n in names_in(text)) else [text]
 
 
 def names_in(text: str) -> list[str]:
@@ -180,7 +186,7 @@ def problems(agent: Agent, d: Draft) -> list[str]:
                 if not s.say:
                     out.append(f"{where}: say is empty")
                 k = kind(g.slots[s.slot])
-                if k != "open" and not s.invalid_say:
+                if not s.invalid_say:
                     out.append(f"{where}: invalid_say is empty")
                 out += [f"{where}: invalid_say can't use variables" for _ in names_in(s.invalid_say)]
                 if k in kinds_open:
@@ -191,6 +197,12 @@ def problems(agent: Agent, d: Draft) -> list[str]:
                 out += [f"{where}: say uses {v}, which isn't known yet" for v in names_in(s.say) if v not in known]
                 if not s.say:
                     out.append(f"{where}: say is empty")
+                # A tool that already used the value has checked it. A name that is only written down can be wrong unnoticed.
+                checked = {a.source for p in t.steps[:i] for a in p.arguments}
+                read = re.split(r"(?<=[.?!])\s+", s.say)
+                for v in sorted(known - checked):
+                    if kind(g.variables[v]) == "open" and not any(names_in(p) == [v] for p in read[1:]):
+                        out.append(f"{where}: say must read back {v}, in a sentence of its own after the first one")
             else:
                 if s.tool not in tools:
                     out.append(f"{where}: unknown tool {s.tool}")

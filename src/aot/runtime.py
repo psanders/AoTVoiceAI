@@ -6,6 +6,7 @@ from . import values as V
 from .contracts import CallState, Reading
 from .graph import OFF_MAP, Graph, Step, Task, names_in
 
+
 @dataclass
 class Say:
     line: str
@@ -43,11 +44,12 @@ class Runtime:
         self.carry: dict[str, str] = {}   # what a lookup found out, for the task that follows
         self.loops = 0
         self.helped = False
+        self.wrong = ""
 
     def state(self) -> CallState:
         p = self.pending
         return CallState(task=self.task.name if self.task else None, asked=p.kind, slot=p.slot if p.kind == "slot" else "",
-                         known=dict(self.slots), just_answered=[s.line.removeprefix("answer.") for s in self.last if s.line.startswith("answer.")])
+                         known=dict(self.slots), wrong=self.wrong, just_answered=[s.line.removeprefix("answer.") for s in self.last if s.line.startswith("answer.")])
 
     # -- one turn --------------------------------------------------------------------------------
 
@@ -161,7 +163,7 @@ class Runtime:
             keep |= self.carry
             self.parked = None
         wanted = {s.slot for s in new.steps if s.kind == "collect"}
-        self.carry = {}
+        self.carry, self.wrong = {}, ""
         self.task, self.fields, self.done = new, {}, {}
         self.slots = {s: v for s, v in keep.items() if s in wanted or V.kind(self.g.slots[s]) == "open"}
         self.pending = Pending("none")
@@ -169,7 +171,7 @@ class Runtime:
     def _reset(self) -> None:
         self.slots = self._open_slots()
         self.task, self.fields, self.done, self.parked = None, {}, {}, None
-        self.pending = Pending("none")
+        self.pending, self.wrong = Pending("none"), ""
 
     def _fill(self, ents: dict[str, str], out: Move | None = None) -> bool:
         used = False
@@ -180,10 +182,14 @@ class Runtime:
             if value == V.INVALID:
                 i = next(i for i, s in enumerate(self.task.steps) if s.slot == slot and s.kind == "collect")
                 if out is not None:
-                    self.slots.pop(slot, None)
+                    old = self.slots.pop(slot, "")
+                    if kind == "open":
+                        self.wrong = old or self.wrong
                     out.say.append(Say(f"{self.task.name}.{i}.invalid"))
                     used = True
                 continue
+            if kind == "open":
+                self.wrong = ""
             if self.slots.get(slot) != value:  # saying it again changes nothing
                 self.slots[slot] = value
                 used = True

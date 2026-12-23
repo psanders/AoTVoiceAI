@@ -22,6 +22,8 @@ class CallState(Message):
     slot: str = ""
     """The slot we asked for, when `asked` is "slot"."""
     known: dict[str, str] = {}
+    wrong: str = ""
+    """What we had for an open slot, such as a name, before the caller said it was wrong."""
     just_answered: list[str] = []
     """The questions our last line answered."""
 

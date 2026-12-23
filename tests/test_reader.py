@@ -53,3 +53,39 @@ def test_the_same_words_mean_different_things(read):
 def test_filler(read):
     assert read("Please do.", CONFIRM).filler
     assert not read("Tuesday.", CONFIRM).filler
+
+
+HEARD = CallState(task="book_visit", asked="confirm", known={"name": "Safia Bennett"})
+AGAIN = CallState(task="book_visit", asked="slot", slot="name", wrong="Safia Bennett")
+
+
+@pytest.mark.parametrize("state, text, name", [  # as Flux writes them
+    (HEARD, "No. Sofia Bennett.", "Sofia Bennett"), (HEARD, "It's Sofia, not Safia.", "Sofia Bennett"),
+    (HEARD, "No Sofia with an o s o f i a.", "Sofia Bennett"), (HEARD, "Yes. But my last name is Benner.", "Safia Benner"),
+    (HEARD, "No. The name is wrong.", "__invalid__"), (HEARD, "Book's not my name.", "__invalid__"),
+    (AGAIN, "S as in Sam, o, f as in Frank, i a.", "Sofia Bennett"), (AGAIN, "Sofia.", "Sofia Bennett"),
+    (NAME, "Priya Nair, p r i y a, n a i r.", "Priya Nair"), (NAME, "b o b", "Bob"), (NAME, "Leo Leo Ramirez, buddy.", "Leo Ramirez"),
+    (CallState(task="book_visit", asked="confirm", known={"name": "Priener"}), "No. Priya, p r i y a. Nair, n a.", "Priya Nair"),
+    (HEARD, "No. The name.", "__invalid__"), (NAME, "Leo Ramirez, r a m i r e.", "Leo Ramirez"),
+])
+def test_a_corrected_name(read, state, text, name):
+    assert read(text, state).values["open"] == name
+
+
+@pytest.mark.parametrize("text", ["Yes, please. Go ahead.", "No, make it Thursday.", "Yes. Safia Bennett.", "Can I do a cleaning instead?", "Sounds good.",
+                                  "The name sounds right. But I'd like Thursday, not Friday."])
+def test_not_a_correction(read, text):
+    assert read(text, HEARD).values.get("open") in (None, "Safia Bennett") and read(text, HEARD).intents != ["inform"] or "weekday" in read(text, HEARD).values
+
+
+def test_spelling_waits_for_the_last_letter(read):
+    assert not read("p r i", AGAIN).complete and not read("Priya.", AGAIN).complete
+
+
+def test_a_number_is_not_a_name(read):
+    assert "open" not in read("Four, I said. Four in the afternoon.", NAME).values
+
+
+def test_a_yes_does_not_hang_up(read):
+    assert read("Yep. Tuesday at four. That's right. Hang on, buddy.", CONFIRM).intents == ["affirm"]
+    assert "affirm" not in read("No thanks, bye.", CONFIRM).intents

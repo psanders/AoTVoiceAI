@@ -1,5 +1,6 @@
 """Deepgram TTS: whole clips at compile time, and a stream for live lines."""
 
+import asyncio
 import os
 from collections.abc import AsyncIterator
 
@@ -23,13 +24,13 @@ async def speak(client: httpx.AsyncClient, voice: str, text: str, what: str = "c
     for attempt in range(4):
         try:
             r = await client.post(URL, json={"text": text}, timeout=60, **_req(voice, rate))
-        except httpx.RemoteProtocolError:  # Deepgram closed an idle connection
+        except (httpx.RemoteProtocolError, httpx.ConnectError):  # an idle connection was closed, or the network blinked
             if attempt == 3:
                 raise
+            await asyncio.sleep(attempt)
             continue
         if r.status_code != 429 and r.status_code < 500:
             break
-        import asyncio
         await asyncio.sleep(2 ** attempt)
     r.raise_for_status()
     spend.tts(what, len(text))
