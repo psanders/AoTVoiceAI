@@ -74,7 +74,7 @@ pre{background:var(--plane);padding:14px 16px;border-radius:4px;overflow-x:auto;
 <li><b>Let it decide, early intents first.</b> On 240 recorded banking calls it named the intent early in 52% of them, right 94% of the time, typically 2.4 s before the last word. End of turn stays with Flux and the graph: the listener cut callers off in 26% of those calls, close to the 22% of a plain 0.8 s timer.</li>
 </ol>
 <h2>Still open</h2>
-<ul style="max-width:68ch;padding-left:22px"><li>How long the merger waits for the text before going on without it.</li><li>Whether broad training can give one listener for every agent. Today each new subject needs its own.</li><li>How clips should be joined. Measured, not yet heard: whole sentences join well with about 0.5 s between them, against 0.15 s today. Parts of a sentence only work when cut out of whole recordings.</li></ul>
+<ul style="max-width:68ch;padding-left:22px"><li>How long the merger waits for the text before going on without it.</li><li>Whether broad training can give one listener for every agent. Today each new subject needs its own.</li></ul>
 </main><script>{
 const C=[20,215,410,605,800],W=160,H=66,ink='var(--ink)',hot='var(--hot)';
 const box=(x,y,n,a,b='',k=0,r=4)=>`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="${r}" fill="var(--box)" stroke="${k?hot:ink}" stroke-width="${k?2.5:1.3}"/><text x="${x+11}" y="${y+22}" font-weight="700" font-size="15.5">${n}</text><text x="${x+11}" y="${y+40}" font-size="13">${a}</text><text x="${x+11}" y="${y+56}" font-size="13">${b}</text>`;
