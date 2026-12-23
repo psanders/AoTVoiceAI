@@ -178,7 +178,7 @@
        "fontFamily": "Roboto Mono",
        "fontSize": 13,
        "fontWeight": "400",
-       "fill": "#39E19E",
+       "fill": "#7F868F",
        "id": "t15"
       },
       {
@@ -187,7 +187,7 @@
        "fontFamily": "Poppins",
        "fontSize": 22,
        "fontWeight": "400",
-       "fill": "#C9CDD3",
+       "fill": "#8B929B",
        "textGrowth": "fixed-width",
        "width": "fill_container",
        "textAlign": "center",
@@ -264,22 +264,6 @@
        "gap": 0,
        "children": [
         {
-         "type": "rectangle",
-         "width": 420,
-         "height": 4,
-         "cornerRadius": 2,
-         "fill": "#39E19E",
-         "id": "t24"
-        }
-       ],
-       "id": "t23"
-      },
-      {
-       "type": "frame",
-       "layout": "horizontal",
-       "gap": 0,
-       "children": [
-        {
          "type": "frame",
          "layout": "vertical",
          "gap": 2,
@@ -289,23 +273,23 @@
            "type": "text",
            "content": "1",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#39E19E",
-           "id": "t27"
+           "fill": "#C9CDD3",
+           "id": "t25"
           },
           {
            "type": "text",
            "content": "NLU runtime answers",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t28"
+           "fill": "#7F868F",
+           "id": "t26"
           }
          ],
          "width": 170,
-         "id": "t26"
+         "id": "t24"
         },
         {
          "type": "frame",
@@ -317,23 +301,23 @@
            "type": "text",
            "content": "0",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
            "fill": "#C9CDD3",
-           "id": "t30"
+           "id": "t28"
           },
           {
            "type": "text",
            "content": "Live LLM answers",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t31"
+           "fill": "#7F868F",
+           "id": "t29"
           }
          ],
          "width": 170,
-         "id": "t29"
+         "id": "t27"
         },
         {
          "type": "frame",
@@ -345,31 +329,31 @@
            "type": "text",
            "content": "420 ms",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#FFFFFF",
-           "id": "t33"
+           "fill": "#C9CDD3",
+           "id": "t31"
           },
           {
            "type": "text",
            "content": "p50 wait",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t34"
+           "fill": "#7F868F",
+           "id": "t32"
           }
          ],
          "width": 170,
-         "id": "t32"
+         "id": "t30"
         }
        ],
-       "id": "t25"
+       "id": "t23"
       }
      ],
      "name": "whole call",
      "x": 360,
-     "y": 770,
+     "y": 790,
      "width": 720,
      "id": "t22"
     }
@@ -416,7 +400,7 @@
        }
       ]
      },
-     "id": "t36"
+     "id": "t34"
     },
     {
      "type": "rectangle",
@@ -431,7 +415,7 @@
       "url": "./swarm/thinking.png",
       "mode": "cover"
      },
-     "id": "t37"
+     "id": "t35"
     },
     {
      "type": "frame",
@@ -455,7 +439,7 @@
          "width": 18,
          "height": 18,
          "fill": "#FFFFFF",
-         "id": "t40"
+         "id": "t38"
         },
         {
          "type": "frame",
@@ -469,7 +453,7 @@
            "fontSize": 15,
            "fontWeight": "500",
            "fill": "#FFFFFF",
-           "id": "t42"
+           "id": "t40"
           },
           {
            "type": "text",
@@ -478,14 +462,14 @@
            "fontSize": 15,
            "fontWeight": "400",
            "fill": "#C9CDD3",
-           "id": "t43"
+           "id": "t41"
           }
          ],
-         "id": "t41"
+         "id": "t39"
         }
        ],
        "alignItems": "center",
-       "id": "t39"
+       "id": "t37"
       },
       {
        "type": "frame",
@@ -499,7 +483,7 @@
          "fontSize": 14,
          "fontWeight": "400",
          "fill": "#9AA0A8",
-         "id": "t45"
+         "id": "t43"
         },
         {
          "type": "frame",
@@ -513,7 +497,7 @@
            "fontSize": 14,
            "fontWeight": "500",
            "fill": "#FFFFFF",
-           "id": "t47"
+           "id": "t45"
           }
          ],
          "padding": [
@@ -526,11 +510,11 @@
           "thickness": 1,
           "align": "inside"
          },
-         "id": "t46"
+         "id": "t44"
         }
        ],
        "alignItems": "center",
-       "id": "t44"
+       "id": "t42"
       }
      ],
      "name": "top",
@@ -539,7 +523,7 @@
      "width": 1328,
      "justifyContent": "space_between",
      "alignItems": "center",
-     "id": "t38"
+     "id": "t36"
     },
     {
      "type": "frame",
@@ -553,8 +537,8 @@
        "fontFamily": "Roboto Mono",
        "fontSize": 13,
        "fontWeight": "400",
-       "fill": "#39E19E",
-       "id": "t49"
+       "fill": "#7F868F",
+       "id": "t47"
       },
       {
        "type": "text",
@@ -562,12 +546,12 @@
        "fontFamily": "Poppins",
        "fontSize": 20,
        "fontWeight": "400",
-       "fill": "#C9CDD3",
+       "fill": "#8B929B",
        "textGrowth": "fixed-width",
        "width": "fill_container",
        "textAlign": "center",
        "lineHeight": 1.35,
-       "id": "t50"
+       "id": "t48"
       }
      ],
      "name": "last turn",
@@ -575,7 +559,7 @@
      "y": 112,
      "width": 720,
      "opacity": 0.25,
-     "id": "t48"
+     "id": "t46"
     },
     {
      "type": "frame",
@@ -589,8 +573,8 @@
        "fontFamily": "Roboto Mono",
        "fontSize": 13,
        "fontWeight": "400",
-       "fill": "#A99BFF",
-       "id": "t52"
+       "fill": "#7F868F",
+       "id": "t50"
       },
       {
        "type": "text",
@@ -598,12 +582,12 @@
        "fontFamily": "Poppins",
        "fontSize": 32,
        "fontWeight": "400",
-       "fill": "#C9CDD3",
+       "fill": "#8B929B",
        "textGrowth": "fixed-width",
        "width": "fill_container",
        "textAlign": "center",
        "lineHeight": 1.35,
-       "id": "t53"
+       "id": "t51"
       }
      ],
      "name": "last turn",
@@ -611,7 +595,7 @@
      "y": 236,
      "width": 720,
      "opacity": 1,
-     "id": "t51"
+     "id": "t49"
     },
     {
      "type": "frame",
@@ -619,22 +603,6 @@
      "gap": 18,
      "alignItems": "center",
      "children": [
-      {
-       "type": "frame",
-       "layout": "horizontal",
-       "gap": 0,
-       "children": [
-        {
-         "type": "rectangle",
-         "width": 420,
-         "height": 4,
-         "cornerRadius": 2,
-         "fill": "#39E19E",
-         "id": "t56"
-        }
-       ],
-       "id": "t55"
-      },
       {
        "type": "frame",
        "layout": "horizontal",
@@ -650,23 +618,23 @@
            "type": "text",
            "content": "1",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#39E19E",
-           "id": "t59"
+           "fill": "#C9CDD3",
+           "id": "t55"
           },
           {
            "type": "text",
            "content": "NLU runtime answers",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t60"
+           "fill": "#7F868F",
+           "id": "t56"
           }
          ],
          "width": 170,
-         "id": "t58"
+         "id": "t54"
         },
         {
          "type": "frame",
@@ -678,23 +646,23 @@
            "type": "text",
            "content": "0",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
            "fill": "#C9CDD3",
-           "id": "t62"
+           "id": "t58"
           },
           {
            "type": "text",
            "content": "Live LLM answers",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t63"
+           "fill": "#7F868F",
+           "id": "t59"
           }
          ],
          "width": 170,
-         "id": "t61"
+         "id": "t57"
         },
         {
          "type": "frame",
@@ -706,36 +674,36 @@
            "type": "text",
            "content": "420 ms",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#FFFFFF",
-           "id": "t65"
+           "fill": "#C9CDD3",
+           "id": "t61"
           },
           {
            "type": "text",
            "content": "p50 wait",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t66"
+           "fill": "#7F868F",
+           "id": "t62"
           }
          ],
          "width": 170,
-         "id": "t64"
+         "id": "t60"
         }
        ],
-       "id": "t57"
+       "id": "t53"
       }
      ],
      "name": "whole call",
      "x": 360,
-     "y": 770,
+     "y": 790,
      "width": 720,
-     "id": "t54"
+     "id": "t52"
     }
    ],
-   "id": "t35"
+   "id": "t33"
   },
   {
    "type": "frame",
@@ -777,7 +745,7 @@
        }
       ]
      },
-     "id": "t68"
+     "id": "t64"
     },
     {
      "type": "rectangle",
@@ -792,7 +760,7 @@
       "url": "./swarm/recorded.png",
       "mode": "cover"
      },
-     "id": "t69"
+     "id": "t65"
     },
     {
      "type": "frame",
@@ -816,7 +784,7 @@
          "width": 18,
          "height": 18,
          "fill": "#FFFFFF",
-         "id": "t72"
+         "id": "t68"
         },
         {
          "type": "frame",
@@ -830,7 +798,7 @@
            "fontSize": 15,
            "fontWeight": "500",
            "fill": "#FFFFFF",
-           "id": "t74"
+           "id": "t70"
           },
           {
            "type": "text",
@@ -839,14 +807,14 @@
            "fontSize": 15,
            "fontWeight": "400",
            "fill": "#C9CDD3",
-           "id": "t75"
+           "id": "t71"
           }
          ],
-         "id": "t73"
+         "id": "t69"
         }
        ],
        "alignItems": "center",
-       "id": "t71"
+       "id": "t67"
       },
       {
        "type": "frame",
@@ -860,7 +828,7 @@
          "fontSize": 14,
          "fontWeight": "400",
          "fill": "#9AA0A8",
-         "id": "t77"
+         "id": "t73"
         },
         {
          "type": "frame",
@@ -874,7 +842,7 @@
            "fontSize": 14,
            "fontWeight": "500",
            "fill": "#FFFFFF",
-           "id": "t79"
+           "id": "t75"
           }
          ],
          "padding": [
@@ -887,11 +855,11 @@
           "thickness": 1,
           "align": "inside"
          },
-         "id": "t78"
+         "id": "t74"
         }
        ],
        "alignItems": "center",
-       "id": "t76"
+       "id": "t72"
       }
      ],
      "name": "top",
@@ -900,7 +868,7 @@
      "width": 1328,
      "justifyContent": "space_between",
      "alignItems": "center",
-     "id": "t70"
+     "id": "t66"
     },
     {
      "type": "frame",
@@ -914,8 +882,8 @@
        "fontFamily": "Roboto Mono",
        "fontSize": 13,
        "fontWeight": "400",
-       "fill": "#A99BFF",
-       "id": "t81"
+       "fill": "#7F868F",
+       "id": "t77"
       },
       {
        "type": "text",
@@ -923,12 +891,12 @@
        "fontFamily": "Poppins",
        "fontSize": 22,
        "fontWeight": "400",
-       "fill": "#C9CDD3",
+       "fill": "#8B929B",
        "textGrowth": "fixed-width",
        "width": "fill_container",
        "textAlign": "center",
        "lineHeight": 1.35,
-       "id": "t82"
+       "id": "t78"
       }
      ],
      "name": "last turn",
@@ -936,7 +904,7 @@
      "y": 176,
      "width": 720,
      "opacity": 1,
-     "id": "t80"
+     "id": "t76"
     },
     {
      "type": "frame",
@@ -951,7 +919,7 @@
        "fontSize": 14,
        "fontWeight": "400",
        "fill": "#39E19E",
-       "id": "t84"
+       "id": "t80"
       },
       {
        "type": "frame",
@@ -973,10 +941,10 @@
            "fill": "#FFFFFF",
            "lineHeight": 1.22,
            "letterSpacing": -0.5,
-           "id": "t87"
+           "id": "t83"
           }
          ],
-         "id": "t86"
+         "id": "t82"
         },
         {
          "type": "frame",
@@ -992,10 +960,10 @@
            "fill": "#5A6069",
            "lineHeight": 1.22,
            "letterSpacing": -0.5,
-           "id": "t89"
+           "id": "t85"
           }
          ],
-         "id": "t88"
+         "id": "t84"
         },
         {
          "type": "frame",
@@ -1011,122 +979,33 @@
            "fill": "#5A6069",
            "lineHeight": 1.22,
            "letterSpacing": -0.5,
-           "id": "t91"
+           "id": "t87"
           }
          ],
-         "id": "t90"
+         "id": "t86"
         }
        ],
-       "id": "t85"
+       "id": "t81"
       },
       {
        "type": "text",
-       "content": "Check availability: open. No LLM.",
+       "content": "Answered by the NLU runtime in 430 ms.",
        "fontFamily": "Poppins",
-       "fontSize": 19,
+       "fontSize": 17,
        "fontWeight": "400",
-       "fill": "#D3D7DC",
+       "fill": "#8B929B",
        "textGrowth": "fixed-width",
        "width": 640,
        "textAlign": "center",
        "lineHeight": 1.45,
-       "id": "t92"
-      },
-      {
-       "type": "frame",
-       "layout": "horizontal",
-       "gap": 48,
-       "children": [
-        {
-         "type": "frame",
-         "layout": "vertical",
-         "gap": 6,
-         "alignItems": "center",
-         "children": [
-          {
-           "type": "text",
-           "content": "Understood in 3 ms",
-           "fontFamily": "Roboto Mono",
-           "fontSize": 13,
-           "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t95"
-          },
-          {
-           "type": "text",
-           "content": "Tuesday, ten",
-           "fontFamily": "Poppins",
-           "fontSize": 16,
-           "fontWeight": "400",
-           "fill": "#FFFFFF",
-           "id": "t96"
-          }
-         ],
-         "id": "t94"
-        },
-        {
-         "type": "frame",
-         "layout": "vertical",
-         "gap": 6,
-         "alignItems": "center",
-         "children": [
-          {
-           "type": "text",
-           "content": "Answered by",
-           "fontFamily": "Roboto Mono",
-           "fontSize": 13,
-           "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t98"
-          },
-          {
-           "type": "text",
-           "content": "NLU runtime",
-           "fontFamily": "Poppins",
-           "fontSize": 16,
-           "fontWeight": "400",
-           "fill": "#39E19E",
-           "id": "t99"
-          }
-         ],
-         "id": "t97"
-        },
-        {
-         "type": "frame",
-         "layout": "vertical",
-         "gap": 6,
-         "alignItems": "center",
-         "children": [
-          {
-           "type": "text",
-           "content": "Caller waited",
-           "fontFamily": "Roboto Mono",
-           "fontSize": 13,
-           "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t101"
-          },
-          {
-           "type": "text",
-           "content": "430 ms",
-           "fontFamily": "Poppins",
-           "fontSize": 16,
-           "fontWeight": "400",
-           "fill": "#FFFFFF",
-           "id": "t102"
-          }
-         ],
-         "id": "t100"
-        }
-       ],
-       "id": "t93"
+       "id": "t88"
       }
      ],
      "name": "now",
      "x": 360,
      "y": 316,
      "width": 720,
-     "id": "t83"
+     "id": "t79"
     },
     {
      "type": "frame",
@@ -1134,22 +1013,6 @@
      "gap": 18,
      "alignItems": "center",
      "children": [
-      {
-       "type": "frame",
-       "layout": "horizontal",
-       "gap": 0,
-       "children": [
-        {
-         "type": "rectangle",
-         "width": 420,
-         "height": 4,
-         "cornerRadius": 2,
-         "fill": "#39E19E",
-         "id": "t105"
-        }
-       ],
-       "id": "t104"
-      },
       {
        "type": "frame",
        "layout": "horizontal",
@@ -1165,23 +1028,23 @@
            "type": "text",
            "content": "2",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#39E19E",
-           "id": "t108"
+           "fill": "#C9CDD3",
+           "id": "t92"
           },
           {
            "type": "text",
            "content": "NLU runtime answers",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t109"
+           "fill": "#7F868F",
+           "id": "t93"
           }
          ],
          "width": 170,
-         "id": "t107"
+         "id": "t91"
         },
         {
          "type": "frame",
@@ -1193,23 +1056,23 @@
            "type": "text",
            "content": "0",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
            "fill": "#C9CDD3",
-           "id": "t111"
+           "id": "t95"
           },
           {
            "type": "text",
            "content": "Live LLM answers",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t112"
+           "fill": "#7F868F",
+           "id": "t96"
           }
          ],
          "width": 170,
-         "id": "t110"
+         "id": "t94"
         },
         {
          "type": "frame",
@@ -1221,36 +1084,36 @@
            "type": "text",
            "content": "425 ms",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#FFFFFF",
-           "id": "t114"
+           "fill": "#C9CDD3",
+           "id": "t98"
           },
           {
            "type": "text",
            "content": "p50 wait",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t115"
+           "fill": "#7F868F",
+           "id": "t99"
           }
          ],
          "width": 170,
-         "id": "t113"
+         "id": "t97"
         }
        ],
-       "id": "t106"
+       "id": "t90"
       }
      ],
      "name": "whole call",
      "x": 360,
-     "y": 770,
+     "y": 790,
      "width": 720,
-     "id": "t103"
+     "id": "t89"
     }
    ],
-   "id": "t67"
+   "id": "t63"
   },
   {
    "type": "frame",
@@ -1292,7 +1155,7 @@
        }
       ]
      },
-     "id": "t117"
+     "id": "t101"
     },
     {
      "type": "rectangle",
@@ -1307,7 +1170,7 @@
       "url": "./swarm/live.png",
       "mode": "cover"
      },
-     "id": "t118"
+     "id": "t102"
     },
     {
      "type": "frame",
@@ -1331,7 +1194,7 @@
          "width": 18,
          "height": 18,
          "fill": "#FFFFFF",
-         "id": "t121"
+         "id": "t105"
         },
         {
          "type": "frame",
@@ -1345,7 +1208,7 @@
            "fontSize": 15,
            "fontWeight": "500",
            "fill": "#FFFFFF",
-           "id": "t123"
+           "id": "t107"
           },
           {
            "type": "text",
@@ -1354,14 +1217,14 @@
            "fontSize": 15,
            "fontWeight": "400",
            "fill": "#C9CDD3",
-           "id": "t124"
+           "id": "t108"
           }
          ],
-         "id": "t122"
+         "id": "t106"
         }
        ],
        "alignItems": "center",
-       "id": "t120"
+       "id": "t104"
       },
       {
        "type": "frame",
@@ -1375,7 +1238,7 @@
          "fontSize": 14,
          "fontWeight": "400",
          "fill": "#9AA0A8",
-         "id": "t126"
+         "id": "t110"
         },
         {
          "type": "frame",
@@ -1389,7 +1252,7 @@
            "fontSize": 14,
            "fontWeight": "500",
            "fill": "#FFFFFF",
-           "id": "t128"
+           "id": "t112"
           }
          ],
          "padding": [
@@ -1402,11 +1265,11 @@
           "thickness": 1,
           "align": "inside"
          },
-         "id": "t127"
+         "id": "t111"
         }
        ],
        "alignItems": "center",
-       "id": "t125"
+       "id": "t109"
       }
      ],
      "name": "top",
@@ -1415,7 +1278,7 @@
      "width": 1328,
      "justifyContent": "space_between",
      "alignItems": "center",
-     "id": "t119"
+     "id": "t103"
     },
     {
      "type": "frame",
@@ -1429,8 +1292,8 @@
        "fontFamily": "Roboto Mono",
        "fontSize": 13,
        "fontWeight": "400",
-       "fill": "#A99BFF",
-       "id": "t130"
+       "fill": "#7F868F",
+       "id": "t114"
       },
       {
        "type": "text",
@@ -1438,12 +1301,12 @@
        "fontFamily": "Poppins",
        "fontSize": 22,
        "fontWeight": "400",
-       "fill": "#C9CDD3",
+       "fill": "#8B929B",
        "textGrowth": "fixed-width",
        "width": "fill_container",
        "textAlign": "center",
        "lineHeight": 1.35,
-       "id": "t131"
+       "id": "t115"
       }
      ],
      "name": "last turn",
@@ -1451,7 +1314,7 @@
      "y": 176,
      "width": 720,
      "opacity": 1,
-     "id": "t129"
+     "id": "t113"
     },
     {
      "type": "frame",
@@ -1466,7 +1329,7 @@
        "fontSize": 14,
        "fontWeight": "400",
        "fill": "#FFA45C",
-       "id": "t133"
+       "id": "t117"
       },
       {
        "type": "frame",
@@ -1488,10 +1351,10 @@
            "fill": "#FFFFFF",
            "lineHeight": 1.22,
            "letterSpacing": -0.5,
-           "id": "t136"
+           "id": "t120"
           }
          ],
-         "id": "t135"
+         "id": "t119"
         },
         {
          "type": "frame",
@@ -1507,7 +1370,7 @@
            "fill": "#FFFFFF",
            "lineHeight": 1.22,
            "letterSpacing": -0.5,
-           "id": "t138"
+           "id": "t122"
           },
           {
            "type": "text",
@@ -1518,10 +1381,10 @@
            "fill": "#5A6069",
            "lineHeight": 1.22,
            "letterSpacing": -0.5,
-           "id": "t139"
+           "id": "t123"
           }
          ],
-         "id": "t137"
+         "id": "t121"
         },
         {
          "type": "frame",
@@ -1537,122 +1400,33 @@
            "fill": "#5A6069",
            "lineHeight": 1.22,
            "letterSpacing": -0.5,
-           "id": "t141"
+           "id": "t125"
           }
          ],
-         "id": "t140"
+         "id": "t124"
         }
        ],
-       "id": "t134"
+       "id": "t118"
       },
       {
        "type": "text",
-       "content": "This wasn't planned for, so the live LLM answered.",
+       "content": "Not planned for, so the live LLM answered in 2,910 ms.",
        "fontFamily": "Poppins",
-       "fontSize": 19,
+       "fontSize": 17,
        "fontWeight": "400",
-       "fill": "#D3D7DC",
+       "fill": "#8B929B",
        "textGrowth": "fixed-width",
        "width": 640,
        "textAlign": "center",
        "lineHeight": 1.45,
-       "id": "t142"
-      },
-      {
-       "type": "frame",
-       "layout": "horizontal",
-       "gap": 48,
-       "children": [
-        {
-         "type": "frame",
-         "layout": "vertical",
-         "gap": 6,
-         "alignItems": "center",
-         "children": [
-          {
-           "type": "text",
-           "content": "Understood in 3 ms",
-           "fontFamily": "Roboto Mono",
-           "fontSize": 13,
-           "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t145"
-          },
-          {
-           "type": "text",
-           "content": "Something new",
-           "fontFamily": "Poppins",
-           "fontSize": 16,
-           "fontWeight": "400",
-           "fill": "#FFFFFF",
-           "id": "t146"
-          }
-         ],
-         "id": "t144"
-        },
-        {
-         "type": "frame",
-         "layout": "vertical",
-         "gap": 6,
-         "alignItems": "center",
-         "children": [
-          {
-           "type": "text",
-           "content": "Answered by",
-           "fontFamily": "Roboto Mono",
-           "fontSize": 13,
-           "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t148"
-          },
-          {
-           "type": "text",
-           "content": "Live LLM",
-           "fontFamily": "Poppins",
-           "fontSize": 16,
-           "fontWeight": "400",
-           "fill": "#FFA45C",
-           "id": "t149"
-          }
-         ],
-         "id": "t147"
-        },
-        {
-         "type": "frame",
-         "layout": "vertical",
-         "gap": 6,
-         "alignItems": "center",
-         "children": [
-          {
-           "type": "text",
-           "content": "Caller waited",
-           "fontFamily": "Roboto Mono",
-           "fontSize": 13,
-           "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t151"
-          },
-          {
-           "type": "text",
-           "content": "2,910 ms",
-           "fontFamily": "Poppins",
-           "fontSize": 16,
-           "fontWeight": "400",
-           "fill": "#FFFFFF",
-           "id": "t152"
-          }
-         ],
-         "id": "t150"
-        }
-       ],
-       "id": "t143"
+       "id": "t126"
       }
      ],
      "name": "now",
      "x": 360,
      "y": 316,
      "width": 720,
-     "id": "t132"
+     "id": "t116"
     },
     {
      "type": "frame",
@@ -1660,30 +1434,6 @@
      "gap": 18,
      "alignItems": "center",
      "children": [
-      {
-       "type": "frame",
-       "layout": "horizontal",
-       "gap": 6,
-       "children": [
-        {
-         "type": "rectangle",
-         "width": 276,
-         "height": 4,
-         "cornerRadius": 2,
-         "fill": "#39E19E",
-         "id": "t155"
-        },
-        {
-         "type": "rectangle",
-         "width": 138,
-         "height": 4,
-         "cornerRadius": 2,
-         "fill": "#FFA45C",
-         "id": "t156"
-        }
-       ],
-       "id": "t154"
-      },
       {
        "type": "frame",
        "layout": "horizontal",
@@ -1699,23 +1449,23 @@
            "type": "text",
            "content": "2",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#39E19E",
-           "id": "t159"
+           "fill": "#C9CDD3",
+           "id": "t130"
           },
           {
            "type": "text",
            "content": "NLU runtime answers",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t160"
+           "fill": "#7F868F",
+           "id": "t131"
           }
          ],
          "width": 170,
-         "id": "t158"
+         "id": "t129"
         },
         {
          "type": "frame",
@@ -1727,23 +1477,23 @@
            "type": "text",
            "content": "1",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#FFA45C",
-           "id": "t162"
+           "fill": "#C9CDD3",
+           "id": "t133"
           },
           {
            "type": "text",
            "content": "Live LLM answers",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t163"
+           "fill": "#7F868F",
+           "id": "t134"
           }
          ],
          "width": 170,
-         "id": "t161"
+         "id": "t132"
         },
         {
          "type": "frame",
@@ -1755,36 +1505,36 @@
            "type": "text",
            "content": "430 ms",
            "fontFamily": "Roboto Mono",
-           "fontSize": 28,
+           "fontSize": 24,
            "fontWeight": "400",
-           "fill": "#FFFFFF",
-           "id": "t165"
+           "fill": "#C9CDD3",
+           "id": "t136"
           },
           {
            "type": "text",
            "content": "p50 wait",
            "fontFamily": "Poppins",
-           "fontSize": 14,
+           "fontSize": 13,
            "fontWeight": "400",
-           "fill": "#9AA0A8",
-           "id": "t166"
+           "fill": "#7F868F",
+           "id": "t137"
           }
          ],
          "width": 170,
-         "id": "t164"
+         "id": "t135"
         }
        ],
-       "id": "t157"
+       "id": "t128"
       }
      ],
      "name": "whole call",
      "x": 360,
-     "y": 770,
+     "y": 790,
      "width": 720,
-     "id": "t153"
+     "id": "t127"
     }
    ],
-   "id": "t116"
+   "id": "t100"
   }
  ]
 }
