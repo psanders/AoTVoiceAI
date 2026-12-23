@@ -53,7 +53,8 @@ def find_weekdays(t: str, today: dt.date, nouns: str = "") -> list[tuple[int, st
     """Every day mentioned, with its position. Days the caller only uses to name an existing visit are skipped."""
     out = []
     nouns = "visit|appointment|booking|one" + ("|" + nouns if nouns else "")
-    for m in re.finditer(r"\b(" + "|".join(WEEKDAYS) + r")s?\b", t):
+    for m in re.finditer(r"\b(" + "|".join(WEEKDAYS) + r")\b(?!'s\b(?! (good|fine|great|better|ok|okay|perfect)))", t):
+        # "Wednesdays I have the kids" is about the caller's week, not the visit.
         before, after = t[: m.start()], t[m.end():]
         if _dropped(before) or re.search(r"(\bfrom|\bmy|\bmy (\w+ )?(" + nouns + r") (on|for|is|is on)|\bthe one on)\s*$", before) or re.match(
             r"('s)?\s+(" + nouns + r")\b", after) and re.search(r"\b(my|the)\s*$", before):
@@ -165,7 +166,7 @@ def _name_words(s: str) -> list[str]:
 
 def parse_name(text: str, expecting: bool = False) -> str | None:
     """A name after "my name is", or a reply that is only a name when we just asked for it."""
-    raw = re.sub(r"\s+", " ", re.sub(r"\.{2,}|…", ". ", text.replace("’", "'")))
+    raw = re.sub(r"\s+", " ", re.sub(r"\.{2,}|…|\s*[—–]\s*|\s-\s", ". ", text.replace("’", "'")))
     found: list[tuple[int, int, str]] = []  # how explicit, words, name
     for m in re.finditer(r"\b" + _LEAD + r"\s+(?:" + _SOFT + r"\s+)?", raw, re.I):
         words = _name_words(re.split(r"[.,?!;]", raw[m.end():])[0])[:3]

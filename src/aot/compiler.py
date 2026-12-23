@@ -59,6 +59,8 @@ Lines
   "Friday", times "nine thirty", choices as their value.
 - Every combination of variables in a line is recorded in advance, so use as few variables per line as you can, and
   never a name. A line with more than {CLIP_LIMIT} combinations can't be recorded.
+- When a line reports on a value the caller gave (a full day, a taken time), say the value, not "that day". The caller
+  can only notice a misheard value when it is said.
 - Follow the order and the rules the prompt gives for each task.
 """
 
@@ -92,8 +94,11 @@ def _source(agent: Agent) -> str:
             f"The call opens with: {agent.first_message}\nIt closes with: {agent.goodbye_message}")
 
 
-async def draft(client, agent: Agent, log: Callable) -> Draft:
+async def draft(client, agent: Agent, log: Callable, old: Draft | None = None) -> Draft:
     src = _source(agent)
+    if old:  # stable names and wording keep clips, evals and logs comparable between compiles
+        src += ("\n\nThis agent was compiled before. Keep its names, and keep every line that is still right word for word. "
+                f"Change what breaks a rule above or no longer fits the prompt:\n{old.model_dump_json()}")
     d = await ask(client, RULES, src, Draft, "compile", "high")
     for n in range(4):
         bad = problems(agent, d)
@@ -180,12 +185,13 @@ async def compile_agent(agent: Agent, out: Path, limit: int = CLIP_LIMIT, per: i
                 raise RuntimeError("the graph is broken:\n- " + "\n- ".join(bad))
         else:
             log("1/4 writing the graph")
-            d = await draft(client, agent, log)
+            f = out / "draft.json"
+            d = await draft(client, agent, log, Draft.model_validate_json(f.read_text()) if f.exists() else None)
             (out / "draft.json").write_text(d.model_dump_json(indent=2))
         g = build(agent, d)
         (out / "graph.json").write_text(json.dumps({"voice": agent.voice, "graph": g.model_dump()}, indent=2))
         ex = out / "examples.json"
-        if reuse and ex.exists():
+        if ex.exists() and (reuse or set(json.loads(ex.read_text())) == {*g.intents(), OFF_MAP}):
             log("2/4 reusing the phrasings")
             examples = json.loads(ex.read_text())
         else:

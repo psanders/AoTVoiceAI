@@ -25,7 +25,8 @@ def test_time(text, expecting, want):
 @pytest.mark.parametrize("text,want", [
     ("Friday please", "friday"), ("tomorrow", "thursday"), ("day after tomorrow", "friday"), ("Saturday", V.INVALID),
     ("move my Thursday visit to Friday", "friday"), ("move my Thursday visit", None), ("from monday to tuesday", "tuesday"),
-    ("my cleaning on Thursday", None), ("a cleaning for my son Tyler on Thursday", "thursday"), ("Tuesday instead of Monday", "tuesday"),
+    ("Thursday might do, since Wednesday's when I have Tommy", "thursday"), ("Thursday, because Wednesdays I have the kids", "thursday"),
+    ("Friday's good", "friday"), ("my cleaning on Thursday", None), ("a cleaning for my son Tyler on Thursday", "thursday"), ("Tuesday instead of Monday", "tuesday"),
     ("Thursday, no, Friday", "friday"), ("the 25th", "friday"), ("the first one", None), ("hello", None), ("not Monday", None),
 ])
 def test_day(text, want):
@@ -36,7 +37,7 @@ def test_day(text, want):
     ("My name is Ana Perez.", False, "Ana Perez"), ("Ana Perez", True, "Ana Perez"), ("It's John Carter", True, "John Carter"),
     ("Leo. Leo Ramirez... yeah, buddy, one sec.", True, "Leo Ramirez"), ("John Carter, dear, same as it's always been", True, "John Carter"),
     ("uh put it under jake it's jake miller", True, "Jake Miller"), ("it's kevin brooks um is there parking", True, "Kevin Brooks"),
-    ("Hi, it's Priya Shah, I'd like a cleaning", False, "Priya Shah"), ("Pardon?", True, None), ("it's pretty urgent", False, None),
+    ("Hi, it's Priya Shah, I'd like a cleaning", False, "Priya Shah"), ("Pardon?", True, None), ("Leo Ramirez — L-E-O — sorry, one sec", True, "Leo Ramirez"), ("it's pretty urgent", False, None),
     ("rachel kim should i come in early", True, "Rachel Kim"),
     ("Sure, it's Maria Lopez.", True, "Maria Lopez"), ("this is Bob and I want a cleaning", False, "Bob"), ("Friday at nine", True, None),
     ("I don't want to give my name", True, None), ("this is a problem", False, None), ("Ana Perez", False, None),

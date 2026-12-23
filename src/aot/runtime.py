@@ -51,6 +51,7 @@ class Runtime:
         self.parked: tuple | None = None  # the task a quick lookup interrupted
         self.carry: dict[str, str] = {}   # what a lookup found out, for the task that follows
         self.loops = 0
+        self.helped = False
 
     # -- understanding ---------------------------------------------------------------------------
 
@@ -115,8 +116,14 @@ class Runtime:
                     break
         if self.task and "affirm" in labels and self.pending.kind in ("confirm", "offer"):
             labels = [l for l in labels if l != self.task.name]  # "yes, cancel it" is a yes, not a new request
-        if "open" in ents and set(labels) & (set(CONTROLS) - {"inform", "affirm"}) and not V.parse_name(text):
+        if "open" in ents and set(labels) & (set(CONTROLS) - {"inform", "affirm"}) and not V.parse_name(text) and " " not in ents["open"]:
             del ents["open"]  # "bye" is not a name
+        said = {s.line.removeprefix("answer.") for s in self.last if s.line.startswith("answer.")}
+        if set(labels) & said and "repeat" not in labels:
+            # Callers echo what they just heard: "closed weekends, I see. No, that's all."
+            rest = [l for l in labels if l not in said] or [
+                l for l, p in map(self.matcher.match, pieces) if p >= SURE and l in ("deny", "goodbye", "affirm", "thanks")]
+            labels = list(dict.fromkeys(rest)) or labels
         reals = [l for l in labels if real(l)]
         if reals:  # small talk around a real request
             labels = reals + [l for l in labels if l in ("affirm", "deny")]
@@ -140,13 +147,14 @@ class Runtime:
         self._decide(out, labels, ents)
         # Saying the same thing over and over means we are not getting it.
         self.loops = self.loops + 1 if out.say and out.say == self.last and "repeat" not in labels else 0
-        if self.loops >= 2 and not out.calls:
+        if self.loops >= (1 if out.calls else 2):
             out.off_map, out.say = True, []
         if out.off_map:
             self.misses += 1
         else:
             self.misses = 0
             self.last = out.say or self.last
+            self.helped = self.helped or bool(out.calls) or any(s.line.startswith("answer.") for s in out.say)
         out.ms = (time.perf_counter() - start) * 1000
         return out
 
@@ -344,6 +352,9 @@ class Runtime:
             out.say.append(self.pending.say)
         elif self.task:
             self._run(out)
+        elif not self.helped and not out.say:
+            self.pending = Pending("none", say=Say("common.how_help"))
+            out.say.append(self.pending.say)
         else:
             self._more(out)
 
