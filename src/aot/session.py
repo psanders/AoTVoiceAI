@@ -1,8 +1,6 @@
-"""One call, in text. The bot and the evals both use this."""
+"""One call: the stages wired together, in text. The bot and the evals both use this."""
 
 import datetime as dt
-import json
-import re
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -10,17 +8,14 @@ from dataclasses import dataclass, field
 import anthropic
 
 from . import spend
-from . import values as V
 from .bundle import Bundle
 from .config import Agent
+from .contracts import Ask, Go, Line, Message, Reading, Speech, Turn
+from .fallback import LiveLLM, sentences
+from .reader import Reader
+from .router import Router
 from .runtime import Runtime, Say
-
-
-@dataclass
-class Line:
-    """Something to say. `pcm` is a recorded clip; without it the text has to be spoken live."""
-    text: str
-    pcm: bytes | None = None
+from .voice import VoiceRouter
 
 
 @dataclass
@@ -38,137 +33,106 @@ class TurnStats:
     end: bool = False
 
 
-def _sentences(buffer: str) -> tuple[list[str], str]:
-    parts = re.split(r"(?<=[.!?])\s+", buffer)
-    return parts[:-1], parts[-1]
-
-
-FALLBACK = """
-
----
-A program is running this call from a script and got stuck on the caller's last words. Handle that one turn. Write one of:
-
-GO {"topic": "...", "details": {...}}
-  when the caller wants something the script covers, or gave a detail it can use. The script takes over.
-SAY <one short spoken sentence>
-  otherwise. Use only facts from above, and if you don't know, say so. Don't ask a question and don't offer to do
-  anything: the program asks its own question right after you. Plain text, numbers as words.
-
-Topics:
-TOPICS
-- continue: the caller only gave details
-
-Details you may include, only when the caller said them:
-DETAILS
-
-Write nothing before GO or SAY, and nothing after."""
-
-
 class Compiled:
     """The compiled agent."""
 
     def __init__(self, agent: Agent, bundle: Bundle, llm: anthropic.AsyncAnthropic | None = None, fallback: bool = True,
                  today: dt.date | None = None):
-        self.agent, self.bundle, self.llm = agent, bundle, llm
+        self.agent, self.bundle = agent, bundle
         self.backend = agent.backend()
-        self.rt = Runtime(bundle.graph, bundle.matcher, self.backend, today)
-        self.fallback = fallback and llm is not None
+        self.today = today or dt.date.today()
+        self.reader = Reader(bundle.graph, bundle.matcher, self.today)
+        self.rt = Runtime(bundle.graph, self.backend)
+        self.llm = LiveLLM(agent, bundle.graph, llm) if fallback and llm else None
+        self.router = Router(llm=self.llm is not None)
+        self.voice = VoiceRouter(bundle.clip)
         self.log: list[tuple[str, str]] = []
         self.turns: list[TurnStats] = []
+        self.last: list[Line] = []
+        """Our last reply."""
+        self.trace: list[dict] = []
+        """Every message between stages, to replay one stage on its own."""
 
-    def _line(self, say: Say) -> Line:
-        return Line(self.bundle.text(say), self.bundle.clip(say))
+    def note(self, m: Message) -> Message:
+        self.trace.append({"stage": type(m).__name__, "at": round(time.time(), 3), **m.model_dump()})
+        return m
 
-    def _emit(self, st: TurnStats, line: Line, start: float) -> Line:
-        if not st.said:
-            st.think_ms = (time.perf_counter() - start) * 1000
-        st.said.append(line.text)
-        if line.pcm is None:
-            st.live_chars += len(line.text)
-        return line
+    def read(self, text: str) -> Reading:
+        return self.reader.read(text, self.rt.state())
+
+    def _line(self, turn: int, say: Say | str) -> Line:
+        text = say if isinstance(say, str) else self.bundle.text(say)
+        return self.voice.pick(self.note(Speech(turn=turn, text=text, voice=self.agent.voice)))
 
     def greeting(self) -> Line:
-        line = self._line(Say("greeting"))
+        line = self._line(0, Say("greeting"))
         self.log.append(("agent", line.text))
         return line
 
-    async def reply(self, text: str) -> AsyncIterator[Line]:
+    async def reply(self, turn: Turn | str) -> AsyncIterator[Line]:
         start = time.perf_counter()
-        st = TurnStats(heard=text)
+        if isinstance(turn, str):
+            turn = Turn(id=len(self.turns) + 1, text=turn, ended_by="text")
+        self.note(turn)
+        self.note(self.rt.state())
+        reading = self.note(self.read(turn.text))
+        route = self.note(self.router.route(turn, reading))
+        if route.lane == "again":
+            for line in self.last:
+                yield line
+            return
+        st = TurnStats(heard=turn.text)
         self.turns.append(st)
-        self.log.append(("caller", text))
+        self.log.append(("caller", turn.text))
+        self.last = []
         try:
-            t = self.rt.turn(text)
-            st.calls, st.end = t.calls, t.end
-            for s in t.say:
-                yield self._emit(st, self._line(s), start)
-            if t.off_map:
-                if self.fallback:
-                    async for line in self._live(st, text):
-                        yield self._emit(st, line, start)
-                else:
-                    end = self.rt.misses >= 3
-                    for s in [Say("common.give_up")] if end else [Say("common.not_understood"), *self.rt.resume()]:
-                        yield self._emit(st, self._line(s), start)
-                    st.end = end
+            async for say in self._say(turn, reading, route, st):
+                line = self._line(turn.id, say)
+                if not st.said:
+                    st.think_ms = (time.perf_counter() - start) * 1000
+                st.said.append(line.text)
+                self.last.append(line)
+                if line.pcm is None:
+                    st.live_chars += len(line.text)
+                yield line
         finally:
             if st.said:
                 self.log.append(("agent", " ".join(st.said)))
 
-    def _prompt(self) -> str:
-        g = self.bundle.graph
-        topics = "\n".join(f"- {k}: {v}" for k, v in g.intents().items() if k not in ("greet", "inform", "thanks"))
-        details = "\n".join(f"- {k}: {', '.join(s['enum']) if 'enum' in s else s.get('description', 'text')}" for k, s in g.slots.items())
-        return self.agent.system_prompt + FALLBACK.replace("TOPICS", topics).replace("DETAILS", details)
-
-    async def _live(self, st: TurnStats, text: str) -> AsyncIterator[Line]:
-        spend.check()
-        st.llm = True
-        state = {"task": self.rt.task.name if self.rt.task else None, "known": self.rt.slots,
-                 "the script was asking": self.bundle.text(self.rt.pending.say) if self.rt.pending.say else None}
-        talk = "\n".join(f"{who}: {what}" for who, what in self.log)
-        said, buf, mode = False, "", ""
-        async with self.llm.messages.stream(
-            model=self.agent.model, max_tokens=300, thinking={"type": "disabled"},
-            system=[{"type": "text", "text": self._prompt(), "cache_control": {"type": "ephemeral"}}],
-            messages=[{"role": "user", "content": f"Today is {self.rt.today:%A}.\nScript state: {json.dumps(state)}\n\nThe call so far:\n{talk}"}],
-        ) as s:
-            async for chunk in s.text_stream:
-                buf += chunk
-                if not mode and (m := re.match(r"\s*(GO|SAY)\b\s*", buf)):
-                    mode, buf = m.group(1), buf[m.end():]
-                if mode == "SAY":
-                    ready, buf = _sentences(buf)
-                    for r in ready:
-                        said = True
-                        yield Line(r)
-            r = await s.get_final_message()
-        st.llm_usd += spend.llm("fallback", self.agent.model, r.usage)
-        if mode == "SAY" and buf.strip():
-            said = True
-            yield Line(buf.strip())
-        if mode == "GO" and (t := self._route(buf, text)):
-            st.calls += t.calls
-            st.end, st.rescued = t.end, True
-            for x in t.say:
-                yield self._line(x)
+    async def _say(self, turn: Turn, reading: Reading, route, st: TurnStats) -> AsyncIterator[Say | str]:
+        if route.lane == "quiet":
             return
+        move = self.rt.take(turn.text, reading)
+        st.calls, st.end = move.calls, move.end
+        for s in move.say:
+            yield s
+        if not move.declined:
+            return
+        if self.note(self.router.declined()).lane == "sorry":
+            st.end = self.rt.misses >= 3
+            for s in [Say("common.give_up")] if st.end else [Say("common.not_understood"), *self.rt.resume()]:
+                yield s
+            return
+        st.llm, said = True, False
+        waiting = self.rt.pending.say
+        ask = self.note(Ask(today=f"{self.today:%A}", state=self.rt.state(), asking=self.bundle.text(waiting) if waiting else None, talk=self.log))
+        async for x in self.llm.answer(ask):
+            if isinstance(x, Go):
+                back = self.rt.route(self.note(x).topic, x.details, turn.text)
+                if back:
+                    st.llm_usd = self.llm.usd
+                    st.calls, st.end, st.rescued = st.calls + back.calls, back.end, True
+                    for s in back.say:
+                        yield s
+                    return
+            else:
+                said = True
+                yield x
+        st.llm_usd = self.llm.usd
         if not said:
-            yield self._line(Say("common.not_understood"))
-        for x in self.rt.resume():
-            yield self._line(x)
-
-    def _route(self, raw: str, heard: str):
-        g = self.bundle.graph
-        try:
-            d = json.JSONDecoder().raw_decode(raw.strip())[0]
-            topic, details = d.get("topic"), d.get("details") or {}
-        except (ValueError, AttributeError):
-            return None
-        slots = {k: v for k, v in details.items() if k in g.slots and isinstance(v, str) and v
-                 and (V.kind(g.slots[k]) == "open" or v in g.slots[k]["enum"])}
-        t = self.rt.route(topic if topic in g.intents() else None, slots, heard)
-        return t if t.say else None
+            yield Say("common.not_understood")
+        for s in self.rt.resume():
+            yield s
 
 
 BASELINE = """
@@ -218,7 +182,7 @@ class Baseline:
             ) as s:
                 async for chunk in s.text_stream:
                     buf += chunk
-                    ready, buf = _sentences(buf)
+                    ready, buf = sentences(buf)
                     for x in ready:
                         yield self._emit(st, x, start)
                 r = await s.get_final_message()

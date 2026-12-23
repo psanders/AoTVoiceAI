@@ -1,12 +1,15 @@
-"""The two pipelines in Pipecat. Speech to text and turn taking are the same in both.
+"""The two pipelines in Pipecat. The recognizer is the same in both.
 
-compiled: transport > Deepgram Flux > user turns > Brain (graph + clips) > transport
-usual:    transport > Deepgram Flux > user turns > Claude > Deepgram TTS > transport
+compiled: transport > Ears (Flux + turn merger) > user turns > Brain (router, graph, clips) > transport
+usual:    transport > Flux > user turns > Claude > Deepgram TTS > transport
+
+Only plumbing lives here. The decisions are in the stages; see contracts.py.
 """
 
 import argparse
 import asyncio
 import datetime as dt
+import json
 import os
 import time
 from dataclasses import dataclass
@@ -14,8 +17,8 @@ from pathlib import Path
 
 import anthropic
 import httpx
-from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from loguru import logger
+from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.frames.frames import (
     DataFrame,
     EndWorkerFrame,
@@ -41,52 +44,44 @@ from pipecat.utils.text.base_text_aggregator import TextType
 from . import tts
 from .bundle import Bundle
 from .config import Agent, load_agent, load_env
-from .session import Baseline, Compiled, Line
+from .contracts import Heard, Line, Turn
+from .session import Baseline, Compiled
+from .turns import TurnMerger
+from .voice import audio
 
 EARLY = 0.6  # how sure Flux must be that the caller may be done for us to check the words
-SAME_BREATH = 1.0  # seconds: words this soon after our reply starts can't be an answer to it
 GIVE_UP_MS = 2000  # silence after an unfinished sentence, before the agent speaks anyway
-CHUNK = tts.RATE * 2 // 25  # 40 ms
+KINDS = {"StartOfTurn": "start", "Update": "update", "EagerEndOfTurn": "pause", "TurnResumed": "resume", "EndOfTurn": "end"}
 
 
 class Ears(DeepgramFluxSTTService):
-    """Flux, plus what the agent knows. When Flux thinks the caller may be done and what they said is complete, the turn
-    ends right there. When it isn't complete, the caller has time to finish it."""
+    """Flux events to the turn merger, and its decisions back to Flux and the pipeline."""
 
-    def __init__(self, runtime, **kwargs):
+    def __init__(self, turns: TurnMerger, note, **kwargs):
         super().__init__(**kwargs)
-        self._finished, self._adds_nothing = runtime.finished, runtime.adds_nothing
-        self._answered: tuple[int, str] | None = None  # the turn we ended before Flux did, and its words
-        self._paused = False
-
-    async def _handle_eager_end_of_turn(self, transcript, data):
-        self._paused = True
-        if self._finished(transcript):
-            self._paused = False
-            # Asking Flux to end the turn takes 0.3 s or more, so go ahead and tell it at the same time.
-            self._answered = (data.get("turn_index"), transcript)
-            await self.force_end_turn()
-            await self._handle_end_of_turn(transcript, {**data, "trigger": "manual"})
+        self._turns, self._note = turns, note
 
     async def _handle_turn_info(self, data):
-        if self._answered and data.get("turn_index") == self._answered[0]:
-            if data.get("event") != "EndOfTurn":
-                return
-            words, self._answered = self._answered[1], None
-            more = " ".join((data.get("transcript") or "").split()[len(words.split()):])
-            if not more or self._adds_nothing(more):
-                return
-            await self._handle_start_of_turn(more)  # they kept talking: the first part is answered, so take the rest
-            data = {**data, "transcript": more}
-        event = data.get("event")
-        if event == "Update" and self._paused and data.get("transcript"):
-            # Flux often corrects the last words during the pause, so look again.
-            return await self._handle_eager_end_of_turn(data["transcript"], data)
-        if event != "EagerEndOfTurn":
-            self._paused = False
-        if event == "EndOfTurn" and data.get("trigger") == "timeout":
-            logger.info(f"Waited {GIVE_UP_MS} ms for the rest of: {data.get('transcript')}")
-        await super()._handle_turn_info(data)
+        if data.get("event") not in KINDS:
+            return
+        h = Heard(kind=KINDS[data["event"]], text=data.get("transcript") or "", stream_turn=data.get("turn_index") or 0,
+                  start_ms=round((data.get("audio_window_start") or 0) * 1000), end_ms=round((data.get("audio_window_end") or 0) * 1000),
+                  timed_out=data.get("trigger") == "timeout")
+        if h.kind != "update":
+            self._note(h)
+        if h.timed_out:
+            logger.info(f"Waited {GIVE_UP_MS} ms for the rest of: {h.text}")
+        answered = self._turns.answered(h)
+        turn = self._turns.hear(h)
+        if turn and turn.ended_by == "words":
+            # Asking Flux to end the turn takes 0.3 s or more, so go ahead and tell it at the same time.
+            await self.force_end_turn()
+            await self._handle_end_of_turn(turn.text, {**data, "trigger": "manual"})
+        elif turn and answered:
+            await self._handle_start_of_turn(turn.text)
+            await self._handle_end_of_turn(turn.text, data)
+        elif not answered and h.kind != "pause" and not (h.kind == "update" and self._turns.pausing):
+            await super()._handle_turn_info(data)
 
 
 @dataclass
@@ -97,11 +92,12 @@ class GreetFrame(DataFrame):
 class Brain(FrameProcessor):
     """Takes the place of the LLM and TTS services."""
 
-    def __init__(self, session: Compiled, http: httpx.AsyncClient):
+    def __init__(self, session: Compiled, turns: TurnMerger, http: httpx.AsyncClient):
         super().__init__()
-        self.session, self.http = session, http
+        self.session, self.turns = session, turns
+        self._live = lambda text: tts.stream(http, session.agent.voice, text)
         self._speaking: asyncio.Task | None = None
-        self._replied_at, self._spoke_at, self._last = 0.0, 0.0, []
+        self._replied_at, self._spoke_at = 0.0, 0.0
 
     async def process_frame(self, frame, direction):
         await super().process_frame(frame, direction)
@@ -113,7 +109,9 @@ class Brain(FrameProcessor):
             self._speaking = self.create_task(self._greet())
         elif isinstance(frame, LLMContextFrame):
             await self._stop()
-            self._speaking = self.create_task(self._reply(_last_user_text(frame.context)))
+            since = self._spoke_at - self._replied_at
+            turn = self.turns.take(_last_user_text(frame.context), round(since * 1000) if self.session.last and since >= 0 else None)
+            self._speaking = self.create_task(self._reply(turn))
         else:
             await self.push_frame(frame, direction)
 
@@ -131,35 +129,18 @@ class Brain(FrameProcessor):
         await self._say(self.session.greeting())
         await self.push_frame(TTSStoppedFrame())
 
-    async def _reply(self, text: str):
+    async def _reply(self, turn: Turn):
         await self.push_frame(TTSStartedFrame())
-        if self._last and self._spoke_at - self._replied_at < SAME_BREATH and self.session.rt.adds_nothing(text):
-            for line in self._last:  # they talked over our answer without changing it, so give it again
-                await self._say(line)
-        else:
-            self._replied_at, self._last = time.monotonic(), []
-            async for line in self.session.reply(text):
-                self._last.append(line)
-                await self._say(line)
+        self._replied_at = time.monotonic()
+        async for line in self.session.reply(turn):
+            await self._say(line)
         await self.push_frame(TTSStoppedFrame())
-        if self.session.turns[-1].end:
+        if self.session.turns and self.session.turns[-1].end:
             await self.push_frame(EndWorkerFrame())
 
     async def _say(self, line: Line):
         await self.push_frame(TTSTextFrame(line.text, TextType.SENTENCE))
-        if line.pcm is not None:
-            for i in range(0, len(line.pcm), CHUNK):
-                await self._audio(line.pcm[i : i + CHUNK])
-            return
-        rest = b""
-        async for chunk in tts.stream(self.http, self.session.agent.voice, line.text):
-            rest += chunk
-            even = len(rest) // 2 * 2
-            await self._audio(rest[:even])
-            rest = rest[even:]
-
-    async def _audio(self, pcm: bytes):
-        if pcm:
+        async for pcm in audio(line, self._live):
             await self.push_frame(TTSAudioRawFrame(audio=pcm, sample_rate=tts.RATE, num_channels=1))
 
 
@@ -189,8 +170,9 @@ def build(session: Compiled | Baseline, transport, http: httpx.AsyncClient, obse
     flux = DeepgramFluxSTTService.Settings(model=agent.stt_model)
     if isinstance(session, Compiled):
         flux.eager_eot_threshold, flux.eot_threshold, flux.eot_timeout_ms = EARLY, 1.0, GIVE_UP_MS
-        stt = Ears(session.rt, api_key=key, settings=flux)
-        context, middle = LLMContext(), [Brain(session, http)]
+        turns = TurnMerger(session.read)
+        stt = Ears(turns, session.note, api_key=key, settings=flux)
+        context, middle = LLMContext(), [Brain(session, turns, http)]
     else:
         stt = DeepgramFluxSTTService(api_key=key, settings=flux)
         llm = AnthropicLLMService(
@@ -202,9 +184,9 @@ def build(session: Compiled | Baseline, transport, http: httpx.AsyncClient, obse
         )
         context = LLMContext([{"role": "user", "content": "(the call starts)"}], _tools(session, llm))
         middle = [llm, DeepgramTTSService(api_key=key, settings=DeepgramTTSService.Settings(voice=agent.voice))]
-    turns = LLMContextAggregatorPair(context)
+    pair = LLMContextAggregatorPair(context)
     worker = PipelineWorker(
-        Pipeline([transport.input(), stt, turns.user(), *middle, transport.output(), turns.assistant()]),
+        Pipeline([transport.input(), stt, pair.user(), *middle, transport.output(), pair.assistant()]),
         params=PipelineParams(audio_in_sample_rate=16000, audio_out_sample_rate=tts.RATE, enable_metrics=True, enable_usage_metrics=True),
         observers=list(observers), idle_timeout_secs=idle_secs,
     )
@@ -247,6 +229,11 @@ async def bot(runner_args):
         runner = WorkerRunner(handle_sigint=False)
         await runner.add_workers(worker)
         await runner.run()
+        if not args.usual:
+            path = Path("runs/calls") / f"{dt.datetime.now():%m%d-%H%M%S}.jsonl"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("".join(json.dumps(x) + "\n" for x in session.trace))
+            logger.info(f"Every message of this call: {path}")
 
 
 def main():
