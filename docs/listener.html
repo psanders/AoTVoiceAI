@@ -31,8 +31,8 @@ pre{background:var(--plane);padding:14px 16px;border-radius:4px;overflow-x:auto;
 <h2>Your open questions</h2>
 <div class="q"><h3>Should speech-to-text feed the listener?</h3><p>I'd keep them side by side. In a chain, the listener could never be earlier than the text, and being early is its main value. It would also have to be retrained if we change speech-to-text. What it should get is what the agent just asked, which its service already accepts as a <code>state</code> message.</p></div>
 <div class="q"><h3>Can the listener know the allowed intents beforehand?</h3><p>Yes, and the format already fits: our compiled <code>matcher.npz</code> loads into the listener unchanged. It reports no intent when it is less than 70% sure, and that is our “unknown”.</p>
-<p><b>The model isn't ready for dental, though.</b> Trained on banking calls, it got 12 of 12 banking sentences right, but on 24 dental ones it agreed with the text matcher only 4 times. It also ended 22 of those 24 turns by its 1.6 s timer. All of these were synthetic voices.</p></div>
-<div class="q"><h3>Do we still need the text?</h3><p>Yes. The listener gives an intent, but no names, days or times. A plain “yes” may not need the text; “Thursday at two” does.</p></div>
+<p><b>The model isn't ready for dental, though.</b> A first version trained on synthetic dental speech gets 60% of intents right with voices close to its training, against 81% for the matcher with perfect text. On 24 clips from another voice vendor, mostly short replies, it agreed with the text matcher 7 times.</p></div>
+<div class="q"><h3>Do we still need the text?</h3><p>Yes. The listener gives an intent, but no names, days or times. Even a plain “yes” needs it for now: the listener missed all 6 yes-type replies, and took “Yeah, book it, please” for a cancellation while more than 70% sure.</p></div>
 <div class="q"><h3>Do you agree with the router?</h3><p>Yes, with one change: the router asks the graph “can you take this turn?” instead of judging for itself. Otherwise the same rules live in two places. It can also stay quiet (“hang on, guys”) or repeat our last reply when the caller talked over it. Waiting for the rest of a sentence is the merger's job.</p></div>
 
 <h2>Keeping the two in sync</h2>
@@ -70,7 +70,7 @@ pre{background:var(--plane);padding:14px 16px;border-radius:4px;overflow-x:auto;
 <ol>
 <li><b>Done: split today's agent into stages.</b> Each has its own message in, message out and tests. Replaying 2,869 saved turns gave the same result as before on every one.</li>
 <li><b>Run the listener silently.</b> It hears every call, we log what it would have done and when, and nothing changes for the caller. This measures sync and end of turn on real calls.</li>
-<li><b>Teach it dental.</b> Compiling already writes 2,303 ways callers may say things. Speak those to it with TTS and train on them. An earlier dental-only version got about 70% of intents right this way, against 81% for the matcher with perfect text. A banking and dental version is queued in the JEPA session.</li>
+<li><b>Teach it dental.</b> Compiling already writes 2,303 ways callers may say things. Speak those to it with TTS and train on them. The first version needs more short replies, more voices, and to know what the agent just asked.</li>
 <li><b>Let it decide, early intents first.</b> On 240 recorded banking calls it named the intent early in 52% of them, right 94% of the time, typically 2.4 s before the last word. End of turn stays with Flux and the graph: the listener cut callers off in 26% of those calls, close to the 22% of a plain 0.8 s timer.</li>
 </ol>
 <h2>Still open</h2>
