@@ -374,7 +374,7 @@
     {
      "type": "rectangle",
      "name": "glow",
-     "x": 230,
+     "x": 950,
      "y": -28,
      "width": 980,
      "height": 980,
@@ -405,11 +405,11 @@
     {
      "type": "rectangle",
      "name": "swarm",
-     "x": 230,
+     "x": 950,
      "y": -28,
      "width": 980,
      "height": 980,
-     "opacity": 0.4,
+     "opacity": 1,
      "fill": {
       "type": "image",
       "url": "./swarm/thinking.png",
@@ -719,7 +719,7 @@
     {
      "type": "rectangle",
      "name": "glow",
-     "x": -490,
+     "x": 950,
      "y": -28,
      "width": 980,
      "height": 980,
@@ -750,7 +750,7 @@
     {
      "type": "rectangle",
      "name": "swarm",
-     "x": -490,
+     "x": 950,
      "y": -28,
      "width": 980,
      "height": 980,
@@ -1129,7 +1129,7 @@
     {
      "type": "rectangle",
      "name": "glow",
-     "x": -490,
+     "x": 950,
      "y": -28,
      "width": 980,
      "height": 980,
@@ -1160,7 +1160,7 @@
     {
      "type": "rectangle",
      "name": "swarm",
-     "x": -490,
+     "x": 950,
      "y": -28,
      "width": 980,
      "height": 980,
