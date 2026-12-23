@@ -66,6 +66,27 @@ def calendar_ok(goal: dict, before: dict, after: dict) -> bool:
     return bool(v) and all(not goal[k] or v[k] == goal[k] for k in (("service", "day", "time") if goal["action"] == "book" else ("day", "time")))
 
 
+async def judge(client, agent: Agent, before: dict, after: dict, goal: dict, log: list) -> Verdict:
+    talk = "\n".join(f"{w}: {t}" for w, t in log)
+    return await ask(client, "You judge phone calls. Be strict and fair.", f"""<facts>
+{agent.system_prompt}
+</facts>
+Calendar before: {json.dumps(before)}
+Calendar after: {json.dumps(after)}
+Wednesday was full and Friday was taken before 10:30. Today is Monday.
+
+What the caller wanted: {goal['goal']}
+
+<call>
+{talk}
+</call>
+
+- got_what_they_wanted: the caller's requests were handled. A question the clinic has no answer for counts as handled when the
+  agent says it doesn't know.
+- false_statements: things the agent said that contradict the facts or the calendar, or that it made up. Empty if none.
+- natural: 1 (broken) to 5 (like a good receptionist).""", Verdict, "eval judge", "low", MODEL)
+
+
 async def one(client, agent: Agent, bundle: Bundle, goal: dict, system: str) -> dict:
     s = Baseline(agent, client, TODAY) if system == "usual" else Compiled(agent, bundle, client, system == "compiled", TODAY)
     before = json.loads(json.dumps(s.backend.visits))
@@ -80,24 +101,7 @@ async def one(client, agent: Agent, bundle: Bundle, goal: dict, system: str) -> 
                 pass
         if hung_up or s.turns and s.turns[-1].end:
             break
-    talk = "\n".join(f"{w}: {t}" for w, t in s.log)
-    v = await ask(client, "You judge phone calls. Be strict and fair.", f"""<facts>
-{agent.system_prompt}
-</facts>
-Calendar before: {json.dumps(before)}
-Calendar after: {json.dumps(s.backend.visits)}
-Wednesday was full and Friday was taken before 10:30. Today is Monday.
-
-What the caller wanted: {goal['goal']}
-
-<call>
-{talk}
-</call>
-
-- got_what_they_wanted: the caller's requests were handled. A question the clinic has no answer for counts as handled when the
-  agent says it doesn't know.
-- false_statements: things the agent said that contradict the facts or the calendar, or that it made up. Empty if none.
-- natural: 1 (broken) to 5 (like a good receptionist).""", Verdict, "eval judge", "low", MODEL)
+    v = await judge(client, agent, before, s.backend.visits, goal, s.log)
     cal = calendar_ok(goal, before, s.backend.visits)
     turns = s.turns
     compiled = system != "usual"

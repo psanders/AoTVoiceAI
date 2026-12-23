@@ -11,17 +11,17 @@ RATE = 24000
 URL = "https://api.deepgram.com/v1/speak"
 
 
-def _req(voice: str) -> dict:
+def _req(voice: str, rate: int = RATE) -> dict:
     return {
-        "params": {"model": voice, "encoding": "linear16", "sample_rate": RATE, "container": "none"},
+        "params": {"model": voice, "encoding": "linear16", "sample_rate": rate, "container": "none"},
         "headers": {"Authorization": f"Token {os.environ['DEEPGRAM_API_KEY']}"},
     }
 
 
-async def speak(client: httpx.AsyncClient, voice: str, text: str, what: str = "clips") -> bytes:
+async def speak(client: httpx.AsyncClient, voice: str, text: str, what: str = "clips", rate: int = RATE) -> bytes:
     spend.check()
     for attempt in range(4):
-        r = await client.post(URL, json={"text": text}, timeout=60, **_req(voice))
+        r = await client.post(URL, json={"text": text}, timeout=60, **_req(voice, rate))
         if r.status_code != 429 and r.status_code < 500:
             break
         import asyncio

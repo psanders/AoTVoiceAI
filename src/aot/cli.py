@@ -21,11 +21,18 @@ def main() -> None:
     e.add_argument("--set", default="dev", help="which cases to run: dev for tuning, test for the final numbers")
     e.add_argument("--only", choices=["understanding", "calls", "audio"], help="run one part")
     e.add_argument("--quiet", action="store_true", help="print totals only")
-    args = p.parse_args()
+    e.add_argument("--audio-calls", type=int, default=8, help="how many calls to run over real audio")
+    t = sub.add_parser("talk", help="talk to the agent in the browser", add_help=False)
+    args, rest = p.parse_known_args()
+    if args.cmd == "talk":
+        import os
+        os.execv(sys.executable, [sys.executable, "-m", "aot.bot", *rest, "-t", "webrtc"])
+    if rest:
+        p.error(f"unknown arguments: {' '.join(rest)}")
     load_env()
     if args.cmd == "eval":
         from .evals.run import run_evals
-        asyncio.run(run_evals(load_agent(args.agent), Path(args.bundle), args.set, args.only, args.quiet))
+        asyncio.run(run_evals(load_agent(args.agent), Path(args.bundle), args.set, args.only, args.quiet, args.audio_calls))
     if args.cmd == "compile":
         from .compiler import compile_agent
         r = asyncio.run(compile_agent(load_agent(args.agent), Path(args.out), args.clip_limit, reuse=args.reuse))

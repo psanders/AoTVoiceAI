@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import certifi
 import yaml
 from pydantic import BaseModel, ConfigDict
 
@@ -66,6 +67,8 @@ def load_agent(path: str | Path) -> Agent:
 
 
 def load_env() -> None:
+    # Python from python.org ships without root certificates, which breaks websockets.
+    os.environ.setdefault("SSL_CERT_FILE", certifi.where())
     env = Path(__file__).parents[2] / ".env"
     if env.exists():
         for line in env.read_text().splitlines():

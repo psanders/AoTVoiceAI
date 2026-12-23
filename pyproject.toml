@@ -5,6 +5,7 @@ description = "Ahead-of-Time Voice AI: compile a prompt into a conversation grap
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "anthropic",
+  "certifi",
   "fastembed",
   "httpx",
   "numpy",

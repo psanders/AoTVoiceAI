@@ -12,7 +12,7 @@ from . import calls, cases, understanding
 RUNS = Path(__file__).parents[3] / "runs"
 
 
-async def run_evals(agent: Agent, path: Path, which: str, only: str | None, quiet: bool) -> None:
+async def run_evals(agent: Agent, path: Path, which: str, only: str | None, quiet: bool, limit: int = 8) -> None:
     bundle, before, out = Bundle(path), spend.total(), {}
     async with anthropic.AsyncAnthropic(max_retries=5) as client:
         if only in (None, "understanding"):
@@ -36,9 +36,12 @@ async def run_evals(agent: Agent, path: Path, which: str, only: str | None, quie
                             print("  llm turn:", h)
                     if not x["success"] or x["verdict"]["false_statements"]:
                         print(f"  {'FAIL' if not x['success'] else 'false'} {x['system']}: {x['goal']['goal'][:110]}\n     {x['verdict']['reason'][:260]} {x['verdict']['false_statements']}")
-    if only == "audio":
-        from .audio import run as run_audio
-        out["audio"] = await run_audio(agent, bundle)
+        if only == "audio":
+            from .audio import run as run_audio
+            r = await run_audio(client, agent, bundle, (await cases.load(client, agent, bundle.graph, which, "calls"))[:limit])
+            out["audio"] = r
+            for k, v in r["summary"].items():
+                print(k, json.dumps(v))
     RUNS.mkdir(exist_ok=True)
     f = RUNS / f"{time.strftime('%m%d-%H%M%S')}-{which}{'-' + only if only else ''}.json"
     f.write_text(json.dumps(out, indent=1))
