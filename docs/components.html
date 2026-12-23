@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AoT voice components</title>
+<meta name="claude:search" content="Architecture diagram of an ahead-of-time voice agent prototype: what is compiled before the call, the bundle, and the parts that run during the call. Marks which part caused each failed test call, and lists how to test and improve each part on its own.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141413,#f1f1ee);--soft:light-dark(#5b5b57,#b3b3ad);--plane:light-dark(#ecece8,#2a2a28);--box:light-dark(#fff,#1a1a19);--hot:light-dark(#d4380d,#ff7a50);--onhot:light-dark(#fff,#1a1a19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1120px;margin:auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:700;margin:0 0 10px;max-width:22ch;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:48px 0 8px}
+p{max-width:68ch;margin:0 0 12px}figure{margin:24px 0 0}figcaption{color:var(--soft);font-size:15px;margin-top:10px;max-width:75ch}
+.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:680px;height:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+th{text-align:left;font-weight:500;color:var(--soft);border-bottom:1px solid var(--ink);padding:8px 14px 8px 0}
+td{vertical-align:top;border-bottom:1px solid var(--plane);padding:12px 14px 12px 0}
+td:first-child{font-weight:700}td b{color:var(--hot)}code{font-size:.9em;overflow-wrap:anywhere}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--plane)}.stack td{display:block;border:0;padding:2px 0}.stack td:not(:first-child)::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style></head><body><main>
+<h1>What we built, and which part breaks</h1>
+<p>Everything above the bundle runs once, before any call. Everything below it runs on each turn. The numbers in orange count the failed test calls that each part caused, 11 in all.</p>
+<figure><div class="scroll"><svg viewBox="0 0 890 770" role="img" aria-label="Before the call, the agent file becomes a graph, a trained matcher and clips. During the call the recognizer, matcher, value reader, turn reader and dialogue pick a clip, and the live LLM is used only when unsure. The turn reader caused 4 of 11 failures, names from the recognizer 3, the graph 2, the matcher 1 and the value reader 1." id="d"></svg></div>
+<figcaption>Failures come from the held-out test: 6 of 24 text calls and 5 of 8 audio calls. Names count against the recognizer because it misheard them, but the dialogue never read them back either.</figcaption></figure>
+<h2>The parts, one at a time</h2>
+<p>Today we have one score for understanding, 83% of 150 unseen sentences, and it covers the matcher, the value reader and the turn reader together. The first step is a score for each.</p>
+<table class="stack"><thead><tr><th>Part<th>What goes in and out<th>What we know now<th>How to test it alone<th>First thing to improve</thead><tbody id="t"></tbody></table>
+<h2>Order I'd work in</h2>
+<p>Turn reader first: it causes the most failures, needs no new model, and the fix is small. Then read the name back with live speech. Then give the matcher the context of the call. The held-out calls have now been studied, so the next final test needs new ones.</p>
+</main><script>{
+const C=[20,240,460,680],W=180,H=66,ink='var(--ink)',hot='var(--hot)';
+const box=(x,y,n,a,b='',k=0,o={})=>`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="${o.r??4}" fill="${o.f||'var(--box)'}" stroke="${k?hot:ink}" stroke-width="${k?2.5:1.3}" ${o.d?'stroke-dasharray="5 4"':''}/><text x="${x+12}" y="${y+22}" font-weight="700" font-size="15.5">${n}</text><text x="${x+12}" y="${y+40}" font-size="13">${a}</text><text x="${x+12}" y="${y+56}" font-size="13">${b}</text>`+(k?`<circle cx="${x+W-4}" cy="${y+3}" r="14" fill="${hot}"/><text x="${x+W-4}" y="${y+8}" text-anchor="middle" font-weight="700" font-size="15" style="fill:var(--onhot)">${k}</text>`:'');
+const ln=(p,d)=>`<path d="${p}" fill="none" stroke="${ink}" stroke-width="1.4" marker-end="url(#a)" ${d?'stroke-dasharray="5 4"':''}/>`;
+const tx=(x,y,s,o='')=>`<text x="${x}" y="${y}" font-size="13" ${o}>${s}</text>`;
+const band=(y,h)=>`<rect x="0" y="${y}" width="890" height="${h}" fill="var(--plane)"/>`;
+const hd=(y,s)=>`<text x="20" y="${y}" font-size="16" font-weight="700">${s}</text>`;
+d.innerHTML=`<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="${ink}"/></marker></defs><g fill="${ink}" font-family="Hanken Grotesk,system-ui,sans-serif">
+${band(268,112)}
+${hd(24,'Before the call')}${hd(294,'Bundle')}${hd(410,'During the call, every turn')}
+${ln('M200 75H458')}${tx(330,68,'prompt and tools','text-anchor="middle"')}
+${ln('M640 75H678')}${ln('M500 108V150H422')}${tx(508,140,'intents')}
+${ln('M330 183V205')}
+${ln('M330 252V303')}${ln('M560 108V303')}${ln('M770 108V303')}
+${box(C[0],42,'Agent file','System prompt, voice,','tools and their outcomes',0,{r:14})}
+${box(C[2],42,'Graph writer','Opus writes tasks, steps','and lines; code checks them',2)}
+${box(C[3],42,'Clip recorder','Speech for every line','and value: 745 clips')}
+<g>${box(C[1],117,'Phrasing writer','Opus writes 2,303 ways','callers may say things')}</g>
+<rect x="240" y="207" width="180" height="45" rx="4" fill="var(--box)" stroke="${ink}" stroke-width="1.3"/><text x="252" y="226" font-weight="700" font-size="15.5">Matcher trainer</text><text x="252" y="243" font-size="13">Small model, on the CPU</text>
+${box(C[1],305,'matcher.npz','Trained weights, 2.7 MB','',0,{r:14})}${box(C[2],305,'graph.json','4 tasks, 21 answers,','61 lines',0,{r:14})}${box(C[3],305,'clips/','133 MB of audio','',0,{r:14})}
+${tx(20,318,'All that a call needs,')}${tx(20,335,'on disk')}
+${ln('M330 371V423')}${ln('M550 371V398H740V423')}${ln('M860 340H876V690H862')}
+${ln('M200 458H238')}${ln('M214 458V558H238')}
+${ln('M420 458H458')}${ln('M420 558H440V476H458')}
+${ln('M640 458H678')}
+${ln('M700 491V543H642')}
+${ln('M728 491V628H642',1)}${tx(736,592,'not sure')}
+${ln('M800 491V653')}${tx(806,560,'which clip')}
+${ln('M640 664H678',1)}
+${ln('M770 721V748H110V723')}${tx(440,741,'the caller hears the answer','text-anchor="middle"')}
+${ln('M110 655V493')}${tx(118,600,'speech')}
+${box(C[0],425,'Recognizer','Deepgram Flux: words, and','when the caller is done',3)}
+${box(C[1],425,'Intent matcher','Which intent, and how sure','',1)}
+${box(C[1],525,'Value reader','Rules find days, times,','services and names',1)}
+${box(C[2],425,'Turn reader','Splits the sentence, joins','intents and values',4)}
+${box(C[3],425,'Dialogue','Follows the graph, picks','the next line')}
+${box(C[2],510,'Clinic tools','Check, book, move, cancel')}
+${box(C[2],610,'Live fallback','Haiku answers, or points','back to the graph',0,{d:1})}
+${box(C[3],655,'Voice','Plays a clip, or live','speech without one')}
+${box(C[0],655,'','','',0,{r:33})}${`<text x="110" y="693" text-anchor="middle" font-weight="700" font-size="15.5">Caller</text>`}
+</g>`;
+const R=[
+['Turn reader','Sentence, matches and values &rarr; intents and values','<b>4 failures.</b> A piece can outvote the whole sentence, so the agent hangs up on a question','Give it fixed matcher output and check what it decides','If the whole sentence is unknown, no piece may end the call'],
+['Recognizer','Audio &rarr; text and end of turn','<b>3 failures, all names.</b> About 0.5 s, nearly all of the wait','Play it a set of spoken lines with known text, and count wrong names and early cuts','Read the name back with live speech; try early end of turn'],
+['Graph writer','Prompt and tools &rarr; graph','<b>2 failures.</b> Offers only the first open time; says “two” without “in the afternoon”','Scripted calls with perfect understanding','Rules for reply wording; a tool that lists open times'],
+['Intent matcher','Sentence &rarr; intent and confidence','<b>1 failure.</b> 3 ms. Doesn’t know what was said before','Sentences with one label each, plus questions with no answer','Add the last question asked to its input'],
+['Value reader','Sentence &rarr; day, time, service, name','<b>1 failure.</b> Took a correction as a name','Sentences with known values; it needs no model','Stricter names; “half one” and similar times'],
+['Dialogue','Intents and values &rarr; tools and lines','No failure starts here, but it repeats the same line word for word','The 11 scripted calls, plus new ones','Two or three wordings per line; don’t repeat blindly'],
+['Live fallback','The call so far &rarr; one answer or a topic','Rarely asked: 6% of text turns, 19% over audio. About 2 s in your call','Feed it unknown questions and grade the answers','Play a short “let me see” clip while it thinks'],
+['Voice','A line &rarr; audio','About 20 ms from clips','Listen to clips back to back','Clips that join well when two play in a row'],
+['Clip recorder','Lines and values &rarr; clips','745 clips; $1.39 of the $3.03 compile','Transcribe each clip and compare it with its text','Check clips automatically before shipping a bundle']];
+const L=['','In and out','Now','Test alone','Improve'];
+t.innerHTML=R.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${L[i]}">${c}</td>`).join('')+'</tr>').join('');
+}</script></body></html>

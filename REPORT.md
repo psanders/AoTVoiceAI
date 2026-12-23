@@ -35,13 +35,18 @@ Speech to text costs the same per minute for both and is left out.
 
 ## Why the compiled agent fails
 
-1. **It doesn't know when it doesn't know.** This is most of the text failures. Asked about a cancellation fee, braces or
-   sedation, it picks the nearest answer it has, or ends the call, instead of handing over to the LLM. The fallback adds
-   only one call out of 24 because it is rarely asked.
-2. **It never reads the name back.** A name is an open value, so no clip can contain it. Over audio the recognizer wrote
-   "Priya Roman", "Frank OC" and "May Lynn", and the agent booked them. The usual agent also got "May Lynn" wrong.
-3. **Corrections in the middle of a task.** Changing the day before confirming was taken for moving an existing visit.
-4. **Repetition.** The same line, word for word, when the caller rephrases.
+Each of the 11 failed calls (6 in text, 5 over audio), traced to the component that caused it. A first version of this
+report blamed the matcher for the first group. Replaying the calls showed that the matcher was right.
+
+1. **Turn reader, 4 calls.** It splits a sentence and matches the pieces, and a piece can outvote the whole. "That's not
+   medical advice, I'm asking about braces" became "no, nothing else", and the agent hung up. The matcher had marked the
+   whole sentence as off the map, which should have gone to the LLM.
+2. **Names, 3 calls.** The recognizer wrote "Priya Roman", "Frank OC" and "May Lynn". A name is an open value, so no clip
+   can contain it, and the agent never reads it back. The usual agent also got "May Lynn" wrong.
+3. **Graph, 2 calls.** It can only give the first open time on a day, and it says "two" without "in the afternoon".
+4. **Intent matcher, 1 call.** It sees one sentence without the call around it, so "could we do Friday instead?" during a
+   booking looked like moving an existing visit.
+5. **Value reader, 1 call.** A correction from whitening to cleaning was taken as the caller's name.
 
 Audio is harder than text: more turns leave the graph (19% against 6%), and pauses split one sentence into two turns.
 
@@ -68,7 +73,6 @@ grader, which had counted harmless differences as errors.
 
 ## What to try next
 
-1. Reject better: train the matcher on questions the prompt can't answer, and hand over to the LLM when unsure. Failure 1
-   is the largest, and each handover costs about $0.0001.
+1. Fix the turn reader: when the whole sentence is off the map, no piece may end the call. Hand over to the LLM.
 2. Confirm the name with live speech, the one place where it is worth paying for.
 3. Then repeat the audio test with more calls, and with people.
