@@ -12,7 +12,7 @@ from .cases import CONTEXTS
 MONDAY = dt.date(2026, 12, 21)
 
 
-def grade(u: dict, t, graph) -> str:
+def grade(u: dict, t, graph, before: dict, after: dict) -> str:
     """right, missed (sent to the fallback) or wrong (the caller hears the wrong thing)."""
     want, ok = set(u["intents"]), set(u["intents"]) | set(u["also_ok"])
     if t.off_map:
@@ -31,6 +31,8 @@ def grade(u: dict, t, graph) -> str:
         w, g = u[k].lower(), t.slots.get("open" if k == "name" else k, "").lower()
         if allowed and w and w not in allowed:
             w = INVALID
+        if not w and before == after:
+            continue  # heard a value nobody asked about, and nothing changed
         if w != g and (w or g != INVALID):
             return "wrong"
     if want == {"affirm"} | want & ok and "affirm" in want and "deny" in t.intents or want == {"deny"} and "affirm" in t.intents:
@@ -44,8 +46,9 @@ def run(agent: Agent, bundle: Bundle, cases: list[dict]) -> dict:
         rt = Runtime(bundle.graph, bundle.matcher, agent.backend(), MONDAY)
         for before in CONTEXTS[u["context"]][0]:
             rt.turn(before)
+        was = dict(rt.slots)
         t = rt.turn(u["text"])
-        rows.append({**u, "grade": grade(u, t, bundle.graph), "got": t.intents, "got_slots": t.slots, "ms": t.ms})
+        rows.append({**u, "grade": grade(u, t, bundle.graph, was, rt.slots), "got": t.intents, "got_slots": t.slots, "ms": t.ms})
     n = len(rows)
     ms = sorted(r["ms"] for r in rows)
     count = lambda g, rs=rows: sum(r["grade"] == g for r in rs)
