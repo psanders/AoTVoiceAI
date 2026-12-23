@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AoT voice: adding the listener</title>
+<meta name="claude:search" content="Proposed architecture for an ahead-of-time voice agent: audio goes to speech-to-text and a JEPA-style listener at once, a turn merger joins them on one audio clock, a router picks the compiled graph or the live LLM, and a TTS router picks recorded clips or live speech. Includes the three messages, sync rules and build order.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141413,#f1f1ee);--soft:light-dark(#5b5b57,#b3b3ad);--plane:light-dark(#ecece8,#2a2a28);--box:light-dark(#fff,#1a1a19);--hot:light-dark(#d4380d,#ff7a50);--onhot:light-dark(#fff,#1a1a19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1120px;margin:auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:700;margin:0 0 10px;max-width:22ch;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:48px 0 8px}
+p{max-width:68ch;margin:0 0 12px}figure{margin:24px 0 0}figcaption{color:var(--soft);font-size:15px;margin-top:10px;max-width:75ch}
+.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:680px;height:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+th{text-align:left;font-weight:500;color:var(--soft);border-bottom:1px solid var(--ink);padding:8px 14px 8px 0}
+td{vertical-align:top;border-bottom:1px solid var(--plane);padding:12px 14px 12px 0}
+td:first-child{font-weight:700}td b{color:var(--hot)}code{font-size:.9em;overflow-wrap:anywhere}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--plane)}.stack td{display:block;border:0;padding:2px 0}.stack td:not(:first-child)::before{content:attr(data-l) ": ";color:var(--soft)}}
+
+pre{background:var(--plane);padding:14px 16px;border-radius:4px;overflow-x:auto;font-size:13.5px;line-height:1.5;margin:8px 0 0}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:24px;margin-top:16px}.three h3,.q h3{font-size:17px;margin:0 0 4px}
+.q{margin-top:20px;max-width:68ch}ol{max-width:68ch;padding-left:22px}li{margin-bottom:10px}
+</style></head><body><main>
+<h1>Adding the listener, the router and the voice router</h1>
+<p>The caller's audio goes to speech-to-text and to the listener (the JEPA-style model) at the same time. A merger turns both into one message per turn. Orange boxes are new; the others run today.</p>
+<figure><div class="scroll"><svg viewBox="0 0 990 640" role="img" aria-label="Audio in feeds Flux and the listener in parallel. The turn merger joins their results and sends one Turn to the router. The router picks the graph or the live LLM. Their reply goes to the TTS router, which plays a recorded clip or calls live speech, then audio out. The compiled agent supplies intents to the listener, the graph file to the graph and clips to the TTS router." id="d"></svg></div>
+<figcaption>Pipecat is the outer frame. It moves audio and messages between the boxes and stops playback when the caller speaks. The state machine is the graph: it alone knows where the call is.</figcaption></figure>
+
+<h2>Your open questions</h2>
+<div class="q"><h3>Should speech-to-text feed the listener?</h3><p>I'd keep them side by side. In a chain, the listener could never be earlier than the text, and being early is its main value. It would also have to be retrained if we change speech-to-text. What it should get is what the agent just asked, which its service already accepts as a <code>state</code> message.</p></div>
+<div class="q"><h3>Can the listener know the allowed intents beforehand?</h3><p>Yes, and the format already fits: our compiled <code>matcher.npz</code> loads into the listener unchanged. It reports no intent when it is less than 70% sure, and that is our “unknown”.</p>
+<p><b>The model isn't ready for dental, though.</b> Trained on banking calls, it got 12 of 12 banking sentences right, but on 24 dental ones it agreed with the text matcher only 4 times. It also ended 22 of those 24 turns by its 1.6 s timer. All of these were synthetic voices.</p></div>
+<div class="q"><h3>Do we still need the text?</h3><p>Yes. The listener gives an intent, but no names, days or times. A plain “yes” may not need the text; “Thursday at two” does.</p></div>
+<div class="q"><h3>Do you agree with the router?</h3><p>Yes, with one change: the router asks the graph “can you take this turn?” instead of judging for itself. Otherwise the same rules live in two places. It has four ways out: graph, LLM, stay quiet (“hang on, guys”), or keep waiting.</p></div>
+
+<h2>Keeping the two in sync</h2>
+<ol>
+<li><b>The audio is the clock.</b> Every 20 ms frame gets a position in the call, and all events refer to it. Both sides can do this today: Flux gives a start and end for each word, and the listener counts samples. Arrival time only measures delay.</li>
+<li><b>Watch for drift.</b> Pipecat adds silence to the Flux stream when audio stalls, and a reconnect starts Flux at zero. We keep one offset per connection.</li>
+<li><b>Only the merger numbers turns.</b> If the caller goes on after we thought they were done, it is the same turn with a higher <code>rev</code>. Anything made for an older <code>rev</code> is dropped.</li>
+<li><b>Don't always wait for both.</b> If the listener is sure and the answer needs no details, go. If details are needed, wait until the text covers the same stretch of audio, up to a limit.</li>
+<li><b>Nothing permanent on a guess.</b> Early turns may prepare a reply. Booking, moving and canceling need a final turn.</li>
+<li><b>When they disagree, the text wins for now.</b> On recorded banking requests from real people, the text matcher was right 97 to 98% of the time and the audio 94%.</li>
+</ol>
+
+<h2>The three messages</h2>
+<p>If every box speaks only these, we can swap or test any box alone. This is a first draft.</p>
+<div class="three">
+<div><h3>Turn: merger to router</h3><pre>{ "turn": 7, "rev": 1,
+  "final": true,
+  "audio_ms": [41200, 43060],
+  "text": "Thursday at two",
+  "text_until_ms": 43040,
+  "intent": "inform",
+  "intent_sure": 0.94,
+  "intent_from": "text",
+  "ended_by": "listener",
+  "state": {
+    "task": "book_visit",
+    "asked": "weekday",
+    "known": {"service": "cleaning"}
+  } }</pre></div>
+<div><h3>Reply: graph or LLM to TTS router</h3><pre>{ "turn": 7, "rev": 1,
+  "from": "graph",
+  "say": [
+    "Good news, two is open.",
+    "What name should I put
+     the cleaning under?"
+  ],
+  "end_call": false }</pre></div>
+<div><h3>Speech: one per sentence</h3><pre>{ "turn": 7, "rev": 1,
+  "text": "Good news, two is open.",
+  "voice": "aura-2-…",
+  "settings": {"speed": 1.0} }</pre><p style="margin-top:10px">Same text, voice and settings as a recording: play the clip. Anything else: live speech. Clips are already found by voice and text; settings are missing from that key.</p></div>
+</div>
+
+<h2>Order I'd build in</h2>
+<ol>
+<li><b>Add the three messages with today's parts only.</b> The merger has one source, the router takes over the graph-or-LLM choice we already make, and the TTS router takes over the clip-or-live choice. Calls should behave exactly as now.</li>
+<li><b>Run the listener silently.</b> It hears every call, we log what it would have done and when, and nothing changes for the caller. This measures sync and end of turn on real calls.</li>
+<li><b>Teach it dental.</b> Compiling already writes 2,303 ways callers may say things. Test whether speaking those to it is enough, or whether it needs broader training.</li>
+<li><b>Let it decide.</b> End of turn first, then early intents, each only if the silent run shows it is better.</li>
+</ol>
+<h2>Still open</h2>
+<ul style="max-width:68ch;padding-left:22px"><li>How long the merger waits for the text before going on without it.</li><li>Whether one listener can serve every agent, or each agent needs its own training.</li><li>Whether two clips can be joined smoothly. An agent is testing this now.</li></ul>
+</main><script>{
+const C=[20,215,410,605,800],W=160,H=66,ink='var(--ink)',hot='var(--hot)';
+const box=(x,y,n,a,b='',k=0,r=4)=>`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="${r}" fill="var(--box)" stroke="${k?hot:ink}" stroke-width="${k?2.5:1.3}"/><text x="${x+11}" y="${y+22}" font-weight="700" font-size="15.5">${n}</text><text x="${x+11}" y="${y+40}" font-size="13">${a}</text><text x="${x+11}" y="${y+56}" font-size="13">${b}</text>`;
+const ln=(p,d)=>`<path d="${p}" fill="none" stroke="${ink}" stroke-width="1.4" marker-end="url(#a)" ${d?'stroke-dasharray="5 4"':''}/>`;
+const tx=(x,y,s,o='')=>`<text x="${x}" y="${y}" font-size="13" ${o}>${s}</text>`;
+d.innerHTML=`<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="${ink}"/></marker></defs><g fill="${ink}" font-family="Hanken Grotesk,system-ui,sans-serif">
+<rect x="1" y="1" width="988" height="638" rx="8" fill="none" stroke="${ink}" stroke-width="1.3" stroke-dasharray="2 4"/>
+<text x="20" y="30" font-size="16" font-weight="700">Pipecat pipeline, during the call</text>
+<rect x="2" y="318" width="986" height="98" fill="var(--plane)"/>
+<text x="20" y="352" font-size="16" font-weight="700">Compiled agent</text>${tx(20,372,'Made before the call')}
+${ln('M180 170H197V93H213')}${ln('M180 170H197V233H213')}
+${ln('M375 93H392V165H408')}${ln('M375 223H392V177H408')}
+${ln('M570 170H603')}${tx(587,160,'Turn','text-anchor="middle"')}
+${ln('M765 170H782V93H798')}${ln('M765 170H782V223H798')}
+${ln('M800 258H377',1)}${ln('M685 258V205',1)}${ln('M530 258V205',1)}${tx(608,275,'where the call is, what we just asked','text-anchor="middle"')}
+${ln('M295 340V268')}${ln('M880 340V268')}${ln('M685 406V446')}
+${ln('M960 93H974V481H767')}<path d="M960 233H974" stroke="${ink}" stroke-width="1.4"/>${tx(870,473,'Reply','text-anchor="middle"')}
+${ln('M605 470H572')}${ln('M605 492H588V583H572')}
+<path d="M410 481H300V533M410 583H300V533" fill="none" stroke="${ink}" stroke-width="1.4"/>${ln('M300 533H182')}${tx(240,525,'audio','text-anchor="middle"')}
+${ln('M440 203V436H100V498',1)}${tx(110,456,'caller speaks again: stop')}
+${box(C[0],137,'Audio in','Stamps each frame with','its place in the call',1)}
+${box(C[1],60,'Flux','Words with positions,','“may be done” signal')}
+${box(C[1],200,'Listener','Intent and end of turn','straight from audio',1)}
+${box(C[2],137,'Turn merger','One clock, one message','per turn',1)}
+${box(C[3],137,'Router','Graph, LLM, stay quiet','or keep waiting',1)}
+${box(C[4],60,'Live LLM','Answers, or points','back to the graph')}
+${box(C[4],200,'Graph','The state machine:','rules, tools, next line')}
+${box(C[1],340,'Intents','What callers may want','',0,14)}${box(C[3],340,'Clips','745 recordings','',0,14)}${box(C[4],340,'Graph file','Tasks and answers','',0,14)}
+${box(C[3],448,'TTS router','Recorded already, or','live speech?',1)}
+${box(C[2],448,'Clip player','Same text, voice and','settings')}
+${box(C[2],550,'Live TTS','Anything else','')}
+${box(C[0],500,'Audio out','To the caller','')}
+</g>`;
+}</script></body></html>
