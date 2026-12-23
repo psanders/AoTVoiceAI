@@ -34,16 +34,19 @@ How the program runs a task
 - Values the caller gives early ("a cleaning on Friday at two") fill their slots by themselves.
 
 Fields
-- slots: one per value the caller gives. `tool` and `parameter` say where its type comes from. When several tools take
+- slots: one per value the caller gives. `tool` and `parameter` say where its type comes from. min_words is 1, or 2 for a name when the prompt
+  asks for the full name or for first and last. When several tools take
   the same value, make one slot and share it.
 - tasks: what the caller can get done. Every tool must be used. One task can't have two slots of the same kind.
 - steps: fill the fields of that kind of step and leave the others as "" or [].
   - collect: slot, say (the question), invalid_say (the value is outside the allowed ones: say what is allowed and ask
     again). For a free value such as a name, invalid_say answers "that's not my name": apologize briefly and ask them
-    to spell it.
-  - confirm: say (the summary, as a question). When it comes before a tool that writes down a free value no earlier tool
-    has checked, read the value back in a sentence of its own, after the first one: "So that's {{day}} at {{time}}. The
-    name is {{name}}. Shall I book it?"
+    to spell it. When the slot has min_words 2, also partial_say: the caller gave only a part of it, such as a first name.
+    Ask for the rest: "And your last name?" Otherwise it is "".
+  - confirm: say (the summary, as a question). It reads back every value the next tool writes down that no earlier tool has
+    checked, the service included. When it comes before a tool that writes down a free value no earlier tool
+    has checked, read the value back in a sentence of its own, after the first one: "So that's a {{service}} on {{day}} at
+    {{time}}. The name is {{name}}. Shall I book it?"
   - call: tool, arguments (slot = the parameter name, source = the slot that fills it) and outcomes, exactly the ones
     the tool declares.
 - outcomes, then:
@@ -206,10 +209,14 @@ def moments(g: Graph, examples: dict[str, list[str]]) -> dict[str, Moment]:
     add("common.how_help", f"{COMMON['how_help']} The call has already started, so don't greet.", examples["affirm"], True, line)
     for name, intent in (("what_change", "deny"), ("not_understood", OFF_MAP), ("give_up", OFF_MAP), ("anything_else", "inform")):
         line = lines[f"common.{name}"]
-        add(f"common.{name}", COMMON[name], examples[intent], line.endswith("?"), line)
+        after = " It follows straight on from your own words, so don't open with a reaction." if name == "anything_else" else ""
+        add(f"common.{name}", COMMON[name] + after, examples[intent], line.endswith("?"), line)
     for t in g.tasks:
         for n in (n for n in lines if n.startswith(t + ".")):
-            add(n, f"Do what this does: {lines[n]}", examples[t] if n == f"{t}.0" else ["(answers you)"], lines[n].endswith("?"), lines[n])
+            again = "You just answered something else. Come back to the question you were waiting on, briefly, so it follows on: "
+            part = "They gave only a part, such as a first name. Ask for the rest: "
+            does = again if n.endswith(".again") else part if n.endswith(".partial") else "Do what this does: "
+            add(n, does + lines[n], examples[t] if n == f"{t}.0" else ["(answers you)"], lines[n].endswith("?"), lines[n])
     return out
 
 
@@ -220,35 +227,45 @@ def _count(g: Graph, text: str) -> int:
     return n
 
 
-def whole_calls(g: Graph, ms: dict[str, Moment]) -> list[list[tuple[str, str]]]:
-    """Calls through the graph, as (what the caller says, line id), until every moment has come up often enough."""
+def whole_calls(g: Graph, ms: dict[str, Moment], need: set[str]) -> list[list[tuple[str, str]]]:
+    """Calls through the graph, as (what the caller says, line id), until the moments we need have come up often enough."""
     rng, seen, lines, more, calls = random.Random(7), Counter(), g.lines(), "+common.anything_else", []
     rare = lambda keys: min(keys, key=lambda k: (seen[k], rng.random()))
     tasks = list(g.tasks.values())
-    while min(seen[k] for k in ms) < TIMES and len(calls) < 200:
+    while min(seen[k] for k in need) < TIMES and len(calls) < 25 * len(tasks):
         call: list[tuple[str, str]] = []
 
-        def turn(key):
+        def turn(key, answers=True):
             seen[key] += 1
-            call.append((rng.choice(ms[key].callers) if key in ms else "(answers you)", key))
+            call.append(("" if not answers else rng.choice(ms[key].callers) if key in ms else "(answers you)", key))
         answers = [f"answer.{a}" for a in g.answers]
         if rng.random() < 0.2:
             turn("common.how_help")
         for _ in range(rng.choice([0, 1, 2, 3])):
             turn(rare([a + more for a in answers]))
-        task = tasks[len(calls) % len(tasks)]
+        short = sorted(k for k in need if seen[k] < TIMES)
+        wants = [t for t in tasks if any(k.startswith(t.name + ".") for k in short)] or tasks
+        task = wants[len(calls) % len(wants)]
         for i, s in enumerate(task.steps):
             here = f"{task.name}.{i}"
             if s.kind == "call":
                 said = [f"{here}.{o.outcome}" for o in s.outcomes if o.say]
-                if said and (rng.random() < 0.6 or s.outcomes[0].then == "finish"):
-                    turn(rare(said))
+                if said and (rng.random() < 0.6 or short or s.outcomes[0].then == "finish"):
+                    turn(key := rare(said))
+                    if f"{key}.again" in lines and (f"{key}.again" in short or rng.random() < 0.6):
+                        turn(rare([*answers, "common.not_understood"]))
+                        turn(f"{key}.again", False)
                 continue
             turn(here)
             if s.kind == "collect" and rng.random() < 0.4:
                 turn(f"{here}.invalid")
-            if rng.random() < 0.5:
-                turn(rare([*answers, "common.welcome", "common.not_understood", "common.what_change"]))
+            if s.partial_say:
+                turn(f"{here}.partial")
+            if f"{here}.again" in short or rng.random() < 0.5:
+                turn(rare([*answers, "common.welcome", "common.not_understood"]))
+                turn(f"{here}.again", False)
+            if s.kind == "confirm" and rng.random() < 0.4:
+                turn("common.what_change")
         turn(rare([f"common.welcome{more}", f"common.stopped{more}", "common.anything_else", "common.give_up", rare([a + more for a in answers])]))
         calls.append(call)
     return calls
@@ -289,17 +306,21 @@ For each good one give `usual`, from 1 to 100: out of 100 calls, how likely this
 async def replies(client, agent: Agent, g: Graph, examples: dict, file: Path, log: Callable) -> dict[str, list[tuple[str, int]]]:
     """How the agent would say everything, taken from whole calls. Kept in a file until the agent or the graph changes."""
     ms = moments(g, examples)
-    of = [_source(agent), PLAY, {k: [m.note, m.facts] for k, m in ms.items()}]
     old = json.loads(file.read_text()) if file.exists() else {}
-    if old.get("of") == of:
-        return {k: [(w, n) for w, n in v] for k, v in old["ways"].items()}
-    calls, lines, said = whole_calls(g, ms), g.lines(), {k: Counter() for k in ms}
-    log(f"  writing the agent's side of {len(calls)} calls, {sum(map(len, calls))} replies")
+    got = {k: v for k, v in old.items() if k in ms and v["of"] == [ms[k].note, ms[k].facts]}
+    new = set(ms) - set(got)
+    if not new:
+        return {k: [(w, n) for w, n in v["ways"]] for k, v in got.items() if v["ways"]}
+    calls, lines, said = whole_calls(g, ms, new), g.lines(), {k: Counter() for k in new}
+    log(f"  {len(new)} moments are new or changed")
+    log(f"  writing the agent's side of {len(calls)} calls, {sum(k in new for c in calls for _, k in c)} replies")
+
+    usual = lambda key: got[key]["ways"][0][0] if got.get(key, {}).get("ways") else lines[key.split("+")[0]]
 
     def script(n: int, call) -> str:
         out = [f"CALL {n}", f"you: {agent.first_message}"]
         for i, (caller, key) in enumerate(call):
-            out += [f"caller: {caller}", f"[{n}.{i}] {ms[key].note} The facts: {ms[key].facts}" if key in ms else f"you: {lines[key]}"]
+            out += [f"caller: {caller}"] * bool(caller) + [f"[{n}.{i}] {ms[key].note} The facts: {ms[key].facts}" if key in new else f"you: {usual(key)}"]
         return "\n".join(out)
     async with asyncio.TaskGroup() as tg:
         parts = [tg.create_task(ask(client, PLAY, f"{_source(agent)}\n\n" + "\n\n".join(script(n, calls[n]) for n in range(i, min(i + 8, len(calls)))) +
@@ -307,21 +328,22 @@ async def replies(client, agent: Agent, g: Graph, examples: dict, file: Path, lo
     for r in (r for p in parts for r in p.result().replies):
         n, i = map(int, r.id.strip("[]").split("."))
         key = calls[n][i][1]
-        if key in ms and usable(ms[key], r.say.strip()):
+        if key in new and usable(ms[key], r.say.strip()):
             said[key][r.say.strip()] += 1
     ways = {k: list(c) for k, c in said.items()}
     show = lambda k: f"{k}\nline: {ms[k].facts}\nit has to: {ms[k].note}\n" + "\n".join(f"{i}. {w}" for i, w in enumerate(ways[k]))
-    keys = [k for k in ms if ways[k]]
+    keys = [k for k in ms if ways.get(k)]
     checked = await asyncio.gather(*(ask(client, CHECK, f"{_source(agent)}\n\n" + "\n\n".join(map(show, keys[i:i + 20])), Verdicts, "checking replies")
                                      for i in range(0, len(keys), 20)))
-    got = {}
+    fresh = {}
     for v in (v for c in checked for v in c.items if v.key in ways):
         good = sorted(((ways[v.key][r.number], max(1, r.usual)) for r in v.good if r.number < len(ways[v.key])), key=lambda x: -x[1])
         if good:
-            got[v.key] = good[:min(WAYS, max(2, 200 // _count(g, ms[v.key].facts)))]
-    log(f"  kept {sum(map(len, got.values()))} of {sum(map(len, ways.values()))}; one wording only: {sorted(set(ms) - set(got)) or 'none'}")
-    file.write_text(json.dumps({"of": of, "ways": got}, indent=1))
-    return got
+            fresh[v.key] = good[:min(WAYS, max(2, 200 // _count(g, ms[v.key].facts)))]
+    log(f"  kept {sum(map(len, fresh.values()))} of {sum(map(len, ways.values()))}; one wording only: {sorted(new - set(fresh)) or 'none'}")
+    got |= {k: {"of": [ms[k].note, ms[k].facts], "ways": fresh.get(k, [])} for k in new}
+    file.write_text(json.dumps(got, indent=1))
+    return {k: [(w, n) for w, n in v["ways"]] for k, v in got.items() if v["ways"]}
 
 
 async def record(agent: Agent, texts: list[str], folder: Path, log: Callable) -> int:

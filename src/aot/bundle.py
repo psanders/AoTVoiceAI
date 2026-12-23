@@ -13,7 +13,7 @@ from .graph import Graph, names_in
 from .nlu import Matcher
 from .runtime import Say
 
-CLIP_LIMIT = 200
+CLIP_LIMIT = 250
 
 
 def clip_file(voice: str, text: str) -> str:

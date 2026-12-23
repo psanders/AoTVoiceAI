@@ -24,11 +24,11 @@ def test_a_reply_that_was_cut_off_is_repeated_whole():
         async for _ in s.reply("I'd like to book a cleaning on Tuesday at ten"):
             pass
         reply = s.reply("Leo Ramirez.")
-        assert (await anext(reply)).text == "So that's Tuesday at ten."
+        assert (await anext(reply)).text == "So that's a cleaning on Tuesday at ten."
         await reply.aclose()  # the caller talks over it
         return [x.text async for x in s.reply(Turn(id=3, text="Yes, honey.", ended_by="words", since_reply_ms=200))]
 
-    assert asyncio.run(go()) == ["So that's Tuesday at ten.", "The name is Leo Ramirez.", "Shall I book it?"]
+    assert asyncio.run(go()) == ["So that's a cleaning on Tuesday at ten.", "The name is Leo Ramirez.", "Shall I book it?"]
 
 
 def test_whoever_watches_a_call_sees_how_each_turn_was_answered():

@@ -68,3 +68,23 @@
   conversation:
     - { userInput: "book a cleaning Friday at nine", said: "ten thirty" }
     - { userInput: "no", said: "What day" }
+- ref: switch-at-confirm
+  conversation:
+    - { userInput: "I'd like to book a checkup on Monday at nine" }
+    - { userInput: "Pedro Sanders", said: "checkup on Monday at nine" }
+    - { userInput: "No. Actually, let's just switch it to a cleaning.", said: "cleaning on Monday at nine" }
+    - { userInput: "Yeah, let's do it.", calls: [[book_visit, { service: cleaning, day: monday, time: "09:00", name: Pedro Sanders }]] }
+- ref: only-a-first-name
+  conversation:
+    - { userInput: "Hi. My name is Pedro, and I wanna book a cleaning on Monday at nine", said: "first and last name" }
+    - { userInput: "Sanders", said: "The name is Pedro Sanders." }
+    - { userInput: "yes", calls: [[book_visit, { service: cleaning, day: monday, time: "09:00", name: Pedro Sanders }]] }
+- ref: last-name-asked
+  conversation:
+    - { userInput: "book a cleaning on Monday at nine", said: "first and last name" }
+    - { userInput: "Pedro", said: "last name" }
+    - { userInput: "It's Sanders", said: "The name is Pedro Sanders." }
+- ref: only-the-question-after-a-detour
+  conversation:
+    - { userInput: "book a cleaning on Monday at nine", said: "Good news, nine is open" }
+    - { userInput: "thanks", said: "You're welcome! What's your first and last name?" }

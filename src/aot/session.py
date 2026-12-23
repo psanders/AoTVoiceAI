@@ -88,8 +88,9 @@ class Compiled:
         if isinstance(say, str):
             texts = [say]
         else:
-            whole = "+".join(s.line for s in say)
-            groups = [(whole, {k: v for s in say for k, v in s.vars.items()})] if whole in self.bundle.graph.replies else [(s.line, s.vars) for s in say]
+            name = lambda s: s.line + (".again" if s.again else "")
+            whole = "+".join(map(name, say))
+            groups = [(whole, {k: v for s in say for k, v in s.vars.items()})] if whole in self.bundle.graph.replies else [(name(s), s.vars) for s in say]
             texts = [t for key, vars in groups for t in self.bundle.texts(self._way(key), vars)]
         return [self.voice.pick(self.note(Speech(turn=turn, text=t, voice=self.agent.voice))) for t in texts]
 

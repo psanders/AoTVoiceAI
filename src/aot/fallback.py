@@ -73,10 +73,11 @@ class LiveLLM:
                 if mode == "SAY":
                     ready, buf = sentences(buf)
                     for r in ready:
-                        yield r
+                        if not r.endswith("?"):  # a recorded question follows, so its own would be a second one
+                            yield r
             r = await s.get_final_message()
         self.usd = spend.llm("fallback", self.model, r.usage)
-        if mode == "SAY" and buf.strip():
+        if mode == "SAY" and buf.strip() and not buf.strip().endswith("?"):
             yield buf.strip()
         if mode == "GO" and (go := parse_go(buf)):
             yield go

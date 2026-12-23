@@ -13,7 +13,7 @@ def main() -> None:
     c = sub.add_parser("compile", help="turn an agent YAML into a bundle")
     c.add_argument("agent")
     c.add_argument("-o", "--out", default="build/dental")
-    c.add_argument("--clip-limit", type=int, default=200, help="most clips for one line; past it the line is spoken live")
+    c.add_argument("--clip-limit", type=int, default=250, help="most clips for one line; past it the line is spoken live")
     c.add_argument("--reuse", action="store_true", help="keep the graph and phrasings already in the bundle")
     e = sub.add_parser("eval", help="measure the bundle, and compare it with the usual pipeline")
     e.add_argument("agent")

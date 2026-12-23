@@ -49,6 +49,7 @@ class Step(BaseModel):
     tool: str
     say: str
     invalid_say: str
+    partial_say: str = ""
     arguments: list[Assign]
     outcomes: list[OutcomeStep]
 
@@ -69,6 +70,8 @@ class SlotDef(BaseModel):
     name: str
     tool: str
     parameter: str
+    min_words: int = 1
+    """2 when the prompt wants a full name: a first name alone is not the whole value."""
 
 
 class Synonyms(BaseModel):
@@ -120,9 +123,15 @@ class Graph(BaseModel):
                     out[f"{t.name}.{i}"] = s.say
                 if s.kind == "collect":
                     out[f"{t.name}.{i}.invalid"] = s.invalid_say
+                if s.partial_say:
+                    out[f"{t.name}.{i}.partial"] = s.partial_say
                 for o in s.outcomes:
                     if o.say:
                         out[f"{t.name}.{i}.{o.outcome}"] = o.say
+                    if o.then in ("ask_again", "offer"):
+                        out[f"{t.name}.{i}.{o.outcome}.again"] = _question(o.say, o.then == "offer")
+                if s.kind != "call":
+                    out[f"{t.name}.{i}.again"] = _question(s.say)
         return out
 
 
@@ -132,6 +141,15 @@ class Graph(BaseModel):
     def parts(self, text: str) -> list[str]:
         """A line as it is recorded. When it has an open value, only the sentence with the value is spoken live."""
         return re.split(r"(?<=[.?!])\s+", text) if any(kind(self.variables[n]) == "open" for n in names_in(text)) else [text]
+
+
+def _question(text: str, offer: bool = False) -> str:
+    """What is left to ask after a detour: the question, without the news before it. An offer also keeps what it offers."""
+    parts = re.split(r"(?<=[.?!])\s+", text)
+    i = len(parts) - 1
+    while offer and i and not names_in(parts[i]):
+        i -= 1
+    return " ".join(parts[i:])
 
 
 def names_in(text: str) -> list[str]:
@@ -144,7 +162,7 @@ def build(agent: Agent, d: Draft) -> Graph:
     for s in d.slots:
         tool = next((t for t in agent.tools if t.name == s.tool), None)
         if tool and s.parameter in tool.params:
-            slots[s.name] = tool.params[s.parameter]
+            slots[s.name] = tool.params[s.parameter] | ({"min_words": s.min_words} if s.min_words > 1 else {})
     choices = {v for s in slots.values() if kind(s) == "choice" for v in s["enum"]}
     return Graph(
         name=agent.name, greeting=agent.first_message, goodbye=agent.goodbye_message, slots=slots,
@@ -192,6 +210,9 @@ def problems(agent: Agent, d: Draft) -> list[str]:
                 k = kind(g.slots[s.slot])
                 if not s.invalid_say:
                     out.append(f"{where}: invalid_say is empty")
+                if bool(s.partial_say) != ("min_words" in g.slots[s.slot]):
+                    out.append(f"{where}: partial_say is needed exactly when the slot has min_words above 1")
+                out += [f"{where}: partial_say can't use variables" for _ in names_in(s.partial_say)]
                 out += [f"{where}: invalid_say can't use variables" for _ in names_in(s.invalid_say)]
                 if k in kinds_open:
                     out.append(f"{where}: two slots of kind {k} in one task")
@@ -204,6 +225,8 @@ def problems(agent: Agent, d: Draft) -> list[str]:
                 # A tool that already used the value has checked it. A name that is only written down can be wrong unnoticed.
                 checked = {a.source for p in t.steps[:i] for a in p.arguments}
                 read = re.split(r"(?<=[.?!])\s+", s.say)
+                written = {a.source for p in t.steps[i:] for a in p.arguments}
+                out += [f"{where}: say must read back {v}, nothing has checked it yet" for v in sorted((known & written) - checked) if v not in names_in(s.say)]
                 for v in sorted(known - checked):
                     if kind(g.variables[v]) == "open" and not any(names_in(p) == [v] for p in read[1:]):
                         out.append(f"{where}: say must read back {v}, in a sentence of its own after the first one")

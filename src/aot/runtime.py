@@ -1,6 +1,6 @@
 """Stage: follow the graph. A reading in, lines and tool calls out. It owns the state of the call."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from . import values as V
 from .contracts import CallState, Reading
@@ -11,6 +11,8 @@ from .graph import OFF_MAP, Graph, Step, Task, names_in
 class Say:
     line: str
     vars: dict[str, str] = field(default_factory=dict)
+    again: bool = field(default=False, compare=False)
+    """We come back to this question after a detour."""
 
 
 @dataclass
@@ -45,11 +47,13 @@ class Runtime:
         self.loops = 0
         self.helped = False
         self.wrong = ""
+        self.part = ""
+        """A first name, while we need the whole one."""
 
     def state(self) -> CallState:
         p = self.pending
         return CallState(task=self.task.name if self.task else None, asked=p.kind, slot=p.slot if p.kind == "slot" else "",
-                         known=dict(self.slots), wrong=self.wrong, just_answered=[s.line.removeprefix("answer.") for s in self.last if s.line.startswith("answer.")])
+                         known=dict(self.slots), wrong=self.wrong, part=self.part, just_answered=[s.line.removeprefix("answer.") for s in self.last if s.line.startswith("answer.")])
 
     # -- one turn --------------------------------------------------------------------------------
 
@@ -94,6 +98,10 @@ class Runtime:
             self.slots.pop(self.pending.slot)
         p = self.pending
         if self.task and has("stop_task"):
+            # "Let's just switch it to a cleaning" sounds like dropping it, but it is a change.
+            new = {k: v for k, v in ents.items() if k != "open" and v != V.INVALID}
+            if new and self._fill(new):
+                return self._run(out)
             self._reset()
             out.say.append(Say("common.stopped"))
             return self._more(out)
@@ -133,7 +141,7 @@ class Runtime:
             out.say.append(Say("common.welcome"))
             return self._resume(out)
         if has("greet") or (p.kind in ("more", "none") and has("affirm")):
-            out.say.append(p.say if self.task and p.say else Say("common.how_help"))
+            out.say.append(replace(p.say, again=True) if self.task and p.say else Say("common.how_help"))
             return
         out.declined = True
 
@@ -189,11 +197,30 @@ class Runtime:
                     used = True
                 continue
             if kind == "open":
+                value = self._whole(slot, value, out)
+                if not value:
+                    used = used or bool(out and out.say)
+                    continue
                 self.wrong = ""
             if self.slots.get(slot) != value:  # saying it again changes nothing
                 self.slots[slot] = value
                 used = True
         return used
+
+    def _whole(self, slot: str, value: str, out: Move | None) -> str:
+        """The value once it is complete, such as a first and a last name. Asks for the rest when only a part was given."""
+        if len(value.split()) >= self.g.slots[slot].get("min_words", 1):
+            self.part = ""
+            return value
+        before, self.part = self.part, value
+        waiting = self.pending.kind == "slot" and self.pending.slot == slot
+        if before and waiting:  # the rest of it, or the same again from someone who won't say more
+            self.part = ""
+            return value if value.lower() == before.lower() else f"{before} {value}"
+        if waiting and out is not None:
+            i = next(i for i, s in enumerate(self.task.steps) if s.slot == slot and s.kind == "collect")
+            out.say.append(Say(f"{self.task.name}.{i}.partial"))
+        return ""
 
     def _known(self) -> dict[str, str]:
         return {**self.fields, **self.slots}
@@ -219,7 +246,7 @@ class Runtime:
                 say = self._line(line, s.say)
                 self.pending = Pending("slot", s.slot, say=say)
                 # The line for an impossible value already asks again.
-                if not any(x.line == f"{line}.invalid" for x in out.say):
+                if not any(x.line in (f"{line}.invalid", f"{line}.partial") for x in out.say):
                     out.say.append(say)
                 return
             if self.done.get(i) == self._snapshot(i):
@@ -253,7 +280,10 @@ class Runtime:
                 self.parked = None
                 mine = {x.slot for x in self.task.steps if x.kind == "collect"}
                 self.slots |= {k: v for k, v in learned.items() if k in mine}
+                asked = self.pending.say
                 self._run(out)
+                if out.say[-1] == asked:
+                    out.say[-1] = replace(asked, again=True)
                 return True
             self._reset()
             self.carry = learned if lookup else {}
@@ -273,7 +303,7 @@ class Runtime:
     def _resume(self, out: Move) -> None:
         """After a detour, ask again what we were waiting for."""
         if self.task and self.pending.say:
-            out.say.append(self.pending.say)
+            out.say.append(replace(self.pending.say, again=True))
         elif self.task:
             self._run(out)
         elif not self.helped and not out.say:

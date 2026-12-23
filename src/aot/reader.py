@@ -134,7 +134,7 @@ class Reader:
         if V.spelled(text)[0] or st.wrong and st.asked == "slot":
             return False  # nobody can tell which letter is the last one
         if st.asked == "slot" and (want := V.kind(self.g.slots[st.slot])) in ents:
-            return want != "open" or " " in ents["open"]  # a first name alone is often followed by the last
+            return want != "open" or " " in ents["open"] or bool(st.part)  # a first name alone is often followed by the last
         if st.asked in ("none", "more") and not ents and set(labels) <= {OFF_MAP, "inform", "greet", "affirm", "repeat"} and len(words) < 4:
             return False  # "Hello?" or "Yes." opens a request here, it isn't one
         if text.rstrip().endswith("?"):

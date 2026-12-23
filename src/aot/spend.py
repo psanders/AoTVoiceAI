@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 FILE = Path(__file__).parents[2] / "runs" / "spend.jsonl"
-LIMIT = float(os.environ.get("AOT_SPEND_LIMIT", "25"))
+LIMIT = float(os.environ.get("AOT_SPEND_LIMIT", "30"))
 # USD per million tokens: input, output, cache read. Cache writes cost 1.25x input.
 LLM = {
     "claude-opus-5-6": (4.0, 20.0, 0.20),
