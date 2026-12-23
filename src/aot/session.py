@@ -2,7 +2,7 @@
 
 import datetime as dt
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 
 import anthropic
@@ -10,12 +10,17 @@ import anthropic
 from . import spend
 from .bundle import Bundle
 from .config import Agent
-from .contracts import Ask, Go, Line, Message, Reading, Speech, Turn
+from .contracts import Ask, Done, Go, Line, Message, Reading, Speech, Turn
 from .fallback import LiveLLM, sentences
 from .reader import Reader
 from .router import Router
 from .runtime import Runtime, Say
+from .story import tell
 from .voice import VoiceRouter
+
+
+def as_dict(m: Message) -> dict:
+    return {"stage": type(m).__name__, "at": round(time.time(), 3), **m.model_dump()}
 
 
 @dataclass
@@ -52,9 +57,12 @@ class Compiled:
         """Our last reply."""
         self.trace: list[dict] = []
         """Every message between stages, to replay one stage on its own."""
+        self.watch: Callable[[dict], None] = lambda m: None
+        """Called with each message as it happens."""
 
     def note(self, m: Message) -> Message:
-        self.trace.append({"stage": type(m).__name__, "at": round(time.time(), 3), **m.model_dump()})
+        self.trace.append(as_dict(m))
+        self.watch(self.trace[-1])
         return m
 
     def read(self, text: str) -> Reading:
@@ -74,12 +82,13 @@ class Compiled:
         if isinstance(turn, str):
             turn = Turn(id=len(self.turns) + 1, text=turn, ended_by="text")
         self.note(turn)
-        self.note(self.rt.state())
+        state = self.note(self.rt.state())
         reading = self.note(self.read(turn.text))
         route = self.note(self.router.route(turn, reading))
         if route.lane == "again":
             for line in self.last:
                 yield line
+            self.note(Done(turn=turn.id, llm=False, tools=[], think_ms=0, summary=tell(reading, route, [], self.last)))
             return
         st = TurnStats(heard=turn.text)
         self.turns.append(st)
@@ -99,6 +108,9 @@ class Compiled:
         finally:
             if st.said:
                 self.log.append(("agent", " ".join(st.said)))
+            tools = [(name, outcome) for name, _, outcome in st.calls]
+            self.note(Done(turn=turn.id, llm=st.llm, tools=tools, think_ms=round(st.think_ms),
+                           summary=tell(reading, route, tools, self.last, st.llm, st.rescued, state.slot)))
 
     async def _say(self, turn: Turn, reading: Reading, route, st: TurnStats) -> AsyncIterator[Say | str]:
         if route.lane == "quiet":

@@ -92,6 +92,33 @@ class Speech(Message):
     voice: str
 
 
+class Playing(Message):
+    """A sentence starts playing."""
+    turn: int
+    text: str
+    live: bool
+    """Spoken by TTS now, instead of a recording."""
+    secs: float | None = None
+    """How long it lasts, when we know."""
+
+
+class Done(Message):
+    """How a turn was answered, for people to read."""
+    turn: int
+    llm: bool
+    tools: list[tuple[str, str]]
+    """Each tool we used and what came back."""
+    think_ms: int
+    """From the caller's words to our first sentence, without recognizing or playing audio."""
+    summary: str
+
+
+class Waited(Message):
+    """From the caller's last sound to our first, measured in their browser."""
+    turn: int
+    ms: int
+
+
 @dataclass
 class Line:
     """A sentence ready to play. `pcm` is a recording; without it the text is spoken live."""

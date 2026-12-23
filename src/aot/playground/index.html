@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Playground</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#05060a;color:#f4f6fb;overflow:hidden;font-family:"SF Pro Display",-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+header{position:fixed;inset:0 0 auto;padding:32px 40px;display:flex;justify-content:space-between;font-size:15px;color:#a3abbd;font-variant-numeric:tabular-nums}
+header b{color:#f4f6fb;font-weight:600}
+header svg{width:18px;height:18px;margin-right:12px;vertical-align:-3px}
+#words{position:fixed;left:50%;transform:translateX(-50%);bottom:250px;width:min(980px,88vw);text-align:center;font-size:36px;line-height:1.25;font-weight:500;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 0 24px #05060a,0 0 8px #05060a}
+#words span{opacity:.16;transition:opacity .2s}#words span.on{opacity:1}
+#words.caller{color:#b9c6ff}
+#story{position:fixed;inset:auto 0 56px;display:flex;flex-direction:column;align-items:center;gap:20px;padding:0 24px}
+#sum{font-size:18px;line-height:1.4;color:#d5dae6;text-align:center;text-wrap:balance;opacity:0;transition:opacity .4s}#sum.on{opacity:1}
+#trail{display:flex}
+.stop{padding:0 28px;opacity:0;transform:translateY(8px);transition:.35s cubic-bezier(.2,.8,.2,1);border-left:1px solid #ffffff24}
+.stop:first-child{border:0}.stop.on{opacity:1;transform:none}
+.stop small{display:block;font-size:13px;color:#949db1;margin-bottom:6px;white-space:nowrap}
+.stop p{font-size:17px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+.mint{color:#4df0b4}.amber{color:#ffb865}
+button{font:inherit;cursor:pointer;border:0;border-radius:99px}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#story:has(+#go:not([hidden])){bottom:164px}
+#go{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#f4f6fb;color:#05060a;font-size:17px;font-weight:600;padding:16px 36px}
+#go:disabled{opacity:.6;cursor:default}
+#end{background:#ffffff1a;color:#f4f6fb;font-size:14px;padding:8px 16px;margin:-8px 0 -8px 16px}
+[hidden]{display:none!important}
+@media(max-width:800px){header{padding:20px}#words{font-size:26px}#trail{display:grid;grid-template-columns:1fr 1fr;gap:16px 0}.stop{padding:0 16px}.stop:nth-child(3){border:0}.stop p{font-size:15px;max-width:42vw}#sum{font-size:16px}#story{bottom:28px}#words{bottom:270px}}
+</style></head><body>
+<canvas id="gl"></canvas>
+<header><div><svg viewBox="0 0 16 16" role="img" aria-label="Fonoster"><path d="M0 8A8 8 0 0 1 8 0A8 8 0 0 1 16 8A8 8 0 0 1 8 16H0Z" fill="#fff"/></svg><b id="clock"></b></div><div><span id="p50"></span><button id="end" hidden>End call</button></div></header>
+<div id="words" aria-live="polite"></div>
+<div id="story"><div id="sum" role="status"></div><div id="trail"></div></div>
+<button id="go">Start call</button>
+<script>
+const $=q=>document.querySelector(q),now=()=>performance.now();
+
+// ---- The swarm. Its color says who speaks and how the answer was made.
+const C=$('#gl'),gl=C.getContext('webgl',{antialias:true});
+const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const NOISE=`float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+3.1;a*=.5;}return s;}`;
+const GLOW=`precision highp float;uniform vec2 R,place;uniform float T,wake;uniform vec3 B,c1,c2;${NOISE}
+void main(){vec2 p=(gl_FragCoord.xy*2.-R)/R.y;p.y-=place.x;p*=vec2(.7,1.1);vec3 c=mix(c1,c2,.5)*exp(-dot(p,p)*1.6)*(.035+.09*B.x)*wake;
+ c=1.-exp(-c*1.35);c+=(h(vec3(gl_FragCoord.xy,T))-.5)*.012;gl_FragColor=vec4(c+vec3(.018,.022,.036),1.);}`;
+const PV=`attribute vec4 a;uniform vec2 R;uniform float T,think;uniform vec3 B;uniform vec2 place;varying float v;varying float m;${NOISE}
+void main(){vec3 p=a.xyz;float s=T*.16,cs=cos(s),sn=sin(s);p.xz=mat2(cs,-sn,sn,cs)*p.xz;
+ float d=fbm(p*1.7+vec3(0,T*.45,0)),e=n(p*5.+T*1.4);float r=.43+(d-.47)*(.14+.80*B.x)+(e-.5)*(.02+.16*B.y)+a.w*.015-think*.14;
+ r+=step(.955,a.w)*(.05+.22*B.z)*e;p*=r;float z=1./(2.5-p.z);gl_Position=vec4(p.x*z*2.5*place.y*R.y/R.x,p.y*z*2.5*place.y+place.x,0.,1.);
+ m=clamp(d*1.5-.2+.4*p.y,0.,1.);v=smoothstep(-.65,.6,p.z)*(.85+1.1*B.x)+.12+think*.25;gl_PointSize=(1.1+2.3*smoothstep(-.4,.6,p.z)+1.6*B.y)*R.y/1000.;}`;
+const PF='precision highp float;uniform vec3 c1,c2;uniform float wake;varying float v;varying float m;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.2,d)*v*wake;gl_FragColor=vec4(mix(c2,mix(c1,vec3(1),.25),m)*a,a);}';
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);const u={};return{p,a:gl.getAttribLocation(p,'a'),u:k=>u[k]??=gl.getUniformLocation(p,k)}}
+const full=prog(VS,GLOW),pts=prog(PV,PF),qb=gl.createBuffer(),pb=gl.createBuffer(),NP=16000;
+gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+{const a=new Float32Array(NP*4);for(let i=0;i<NP;i++){const y=1-2*(i+.5)/NP,r=Math.sqrt(1-y*y),t=i*2.399963;a.set([Math.cos(t)*r,y,Math.sin(t)*r,(i*.754877)%1],i*4)}gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW)}
+const PAL={idle:[[.36,.44,.95],[.55,.25,.85]],caller:[[.45,.58,1],[.62,.32,1]],think:[[.8,.88,1],[.45,.55,1]],recorded:[[.16,.95,.66],[.05,.55,.95]],live:[[1,.62,.22],[1,.22,.45]]};
+const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches?.35:1;
+let cur=PAL.idle.map(x=>[...x]),B=[0,0,0],think=0,wake=0,T=20,last=now();
+function draw(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;const look=state(),s=look=='recorded'||look=='live'?agent.bands():look=='caller'?mic.bands():[0,0,0];
+ T+=dt*(.75+B[0]*1.3)*CALM;wake=Math.min(1,wake+dt*.8);const near=(v,to,k)=>v+(to-v)*(1-Math.exp(-dt*k));
+ B=B.map((v,i)=>near(v,s[i]*CALM,s[i]>v?16:6));think=near(think,look=='think'?1:0,11);cur=cur.map((c,j)=>c.map((v,i)=>near(v,PAL[look][j][i],5.5)));
+ light();
+ const d=Math.min(devicePixelRatio||1,1.5),w=innerWidth*d|0,h=innerHeight*d|0;if(C.width!=w||C.height!=h){C.width=w;C.height=h}gl.viewport(0,0,w,h);
+ const H=innerHeight,room=Math.max(150,H-440),mid=64+room/2,place=[1-mid/(H/2),Math.min(1.1,room/H/.54,innerWidth/H/1.15)];
+ const set=q=>{gl.useProgram(q.p);gl.uniform2f(q.u('R'),w,h);gl.uniform2f(q.u('place'),...place);gl.uniform1f(q.u('T'),T);gl.uniform1f(q.u('think'),think);gl.uniform1f(q.u('wake'),wake);gl.uniform3f(q.u('B'),...B);gl.uniform3f(q.u('c1'),...cur[0]);gl.uniform3f(q.u('c2'),...cur[1])};
+ gl.disable(gl.BLEND);set(full);gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.enableVertexAttribArray(full.a);gl.vertexAttribPointer(full.a,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);set(pts);gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.enableVertexAttribArray(pts.a);gl.vertexAttribPointer(pts.a,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,NP);
+ requestAnimationFrame(draw)}
+
+// ---- What we hear: how loud each side is, and when it last made a sound.
+class Ear{
+ constructor(quiet){this.quiet=quiet;this.off()}
+ off(){this.an=null;this.floor=.003;this.run=0;this.heard=-1e9;this.peak=[1,1,1]}
+ on(ctx,stream){const an=ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=0;this.src=ctx.createMediaStreamSource(stream);this.src.connect(an);this.t=new Float32Array(1024);this.f=new Float32Array(512);this.hz=ctx.sampleRate/1024;this.peak=[.004,.002,.0006];this.min=[...this.peak];this.an=an}
+ // Every 10 ms. A voice is well above the noise of the room for 30 ms.
+ listen(t){if(!this.an)return;this.an.getFloatTimeDomainData(this.t);let e=0;for(let i=512;i<1024;i++)e+=this.t[i]**2;e=Math.sqrt(e/512);
+  if(e<this.floor*3)this.floor+=(e-this.floor)*.02;else this.floor*=1.0004;
+  this.run=e>Math.max(this.quiet,this.floor*4)?this.run+1:0;if(this.run>=3)this.heard=t}
+ bands(){if(!this.an)return[0,0,0];this.an.getFloatFrequencyData(this.f);
+  return[[50,300],[300,1250],[1250,5000]].map(([lo,hi],k)=>{let s=0,n=0;for(let i=Math.max(1,lo/this.hz|0);i<=hi/this.hz;i++){s+=10**(this.f[i]/20);n++}s/=n;this.peak[k]=Math.max(s,this.min[k],this.peak[k]*.9985);return Math.min(1.1,s/this.peak[k])})}
+}
+const mic=new Ear(.012),agent=new Ear(.004);
+
+// ---- The call as it happens. The server sends each decision; see contracts.py.
+let call=null;
+const fresh=()=>({at:now(),turn:0,open:false,playing:null,due:null,rows:{},waits:[],turns:0,llm:0});
+function state(){const t=now();if(!call?.pc)return'idle';if(call.playing&&t-agent.heard<900)return call.playing.live?'live':'recorded';
+ if(call.due!=null)return'think';if(t-mic.heard<180)return'caller';return call.open&&t-mic.heard<2600?'think':'idle'}
+const PLAIN={inform:'Details',off_map:'Something new',affirm:'Yes',deny:'No'},plain=s=>{s=s.replaceAll('_',' ');return s[0].toUpperCase()+s.slice(1)};
+const show={
+ Heard(m){if(!m.text||m.kind=='end')return;call.open=true;call.playing=null;words(m.text,'caller');if(m.kind=='update')clear()},
+ Turn(m){call.turn=m.id;call.open=false;call.due=m.id;call.rows={};call.playing=null;clear();words(m.text,'caller')},
+ Reading(m){const v=Object.values(m.values).map(plain).join(', '),what=m.intents.map(x=>PLAIN[x]??plain(x)).join(', ');call.reading=m;row('Understood',v&&m.intents.join()=='inform'?v:v?`${what}: ${v}`:what||'Nothing')},
+ Route(m){if(m.lane=='quiet'){call.due=null;return}row('Answered by',{graph:'Graph',llm:'Live LLM',again:'Same answer',sorry:'Graph'}[m.lane],m.lane=='llm'?'amber':'mint');if(m.lane=='llm'){$('#sum').textContent="This wasn't planned for, so the live LLM is answering.";$('#sum').className='on'}},
+ Playing(m){if(m.turn<call.turn)return;call.playing=m;words(m.text,'',m.secs??m.text.length/15);call.rows.live||=m.live;call.rows.rec||=!m.live;const r=call.rows;
+  row('Voice',r.live&&r.rec?'Recorded and live':r.live?'Live':'Recorded',r.live&&r.rec?'':r.live?'amber':'mint')},
+ Done(m){if(m.turn<call.turn)return;call.turns++;call.llm+=m.llm;$('#sum').textContent=m.summary;$('#sum').className='on'},
+};
+// The caller's wait: from their last sound to our first.
+function meter(){const t=now();mic.listen(t);const before=agent.heard;agent.listen(t);
+ if(call?.due!=null&&call.playing&&call.playing.turn==call.due&&agent.heard>before){const ms=Math.round(t-mic.heard),turn=call.due;call.due=null;
+  if(ms>0&&ms<15000){call.waits.push(ms);row('Caller waited',ms.toLocaleString('en-US')+' ms',ms>1500?'amber':'');const s=[...call.waits].sort((a,b)=>a-b);$('#p50').innerHTML=`Typical wait (p50) <b>${Math.round((s[(s.length-1)>>1]+s[s.length>>1])/2).toLocaleString('en-US')} ms</b>`;send({type:'aot',stage:'Waited',turn,ms})}}
+ if(call)$('#clock').textContent=(s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`)((t-call.at)/1000|0)}
+const make=(t,c,x)=>{const e=document.createElement(t);e.className=c;e.textContent=x;return e};
+function row(k,v,c=''){const f=$('#trail');let e=[...f.children].find(x=>x.firstChild.textContent==k);if(!e){e=make('div','stop','');e.append(make('small','',k),make('p','',''));f.append(e);requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('on')))}e.lastChild.textContent=v;e.lastChild.title=v;e.lastChild.className=c}
+function clear(){$('#trail').replaceChildren();$('#sum').className=''}
+let spans=[],began=0;
+function words(text,who,secs){const w=$('#words'),ws=text.split(' '),len=ws.map(x=>x.length+1.5),sum=len.reduce((a,b)=>a+b,0);let at=0;w.className=who;began=now();
+ spans=ws.map((x,i)=>{const s=make('span',secs?'':'on',x);s.at=secs?at/sum*secs*940:0;at+=len[i];return s});w.replaceChildren(...spans.flatMap(s=>[s,' ']))}
+function light(){const t=now()-began;for(const s of spans)if(t>=s.at)s.classList.add('on')}
+
+// ---- The connection.
+const send=m=>{if(call?.ch?.readyState=='open')call.ch.send(typeof m=='string'?m:JSON.stringify(m))};
+async function start(){const go=$('#go');go.disabled=true;go.textContent='Connecting…';clear();words('','');$('#p50').textContent='';const c=fresh();
+ try{
+  c.ctx=new AudioContext();c.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});mic.on(c.ctx,c.mic);
+  const pc=c.pc=new RTCPeerConnection();pc.addTrack(c.mic.getAudioTracks()[0],c.mic);
+  pc.ontrack=e=>{const s=new MediaStream([e.track]);c.out=new Audio();c.out.srcObject=s;c.out.play();agent.on(c.ctx,s)};
+  pc.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(pc.connectionState))stop(c)};
+  c.ch=pc.createDataChannel('playground',{ordered:true});c.ch.onclose=()=>stop(c);
+  c.ch.onmessage=e=>{const m=JSON.parse(e.data);if(call!==c)return;if(m.type=='signalling'&&m.message?.type=='peerLeft')stop(c);else show[m.stage]?.(m)};
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise(r=>{if(pc.iceGatheringState=='complete')r();pc.onicegatheringstatechange=()=>pc.iceGatheringState=='complete'&&r();setTimeout(r,2000)});
+  call=c;const r=await fetch('/api/offer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sdp:pc.localDescription.sdp,type:pc.localDescription.type})});
+  if(!r.ok)throw Error('The server refused the call');
+  await pc.setRemoteDescription(await r.json());c.ping=setInterval(()=>send('ping'),1000);go.hidden=true;$('#end').hidden=false;
+ }catch(e){console.error(e);call=c;stop(c,e.name=='NotAllowedError'?'Allow the microphone to start a call.':e.name=='NotFoundError'?'No microphone found.':"Couldn't connect. Is the server running?")}}
+function stop(c,why){if(call!==c)return;call=null;clearInterval(c.ping);c.mic?.getTracks().forEach(t=>t.stop());c.pc?.close();c.ctx?.close();mic.off();agent.off();clear();words('','');
+ $('#sum').textContent=why??(c.turns?`${c.turns} ${c.turns==1?'turn':'turns'}, ${c.turns-c.llm} with no LLM.`:'');$('#sum').className='on';
+ const go=$('#go');go.hidden=go.disabled=false;go.textContent='Start call';$('#end').hidden=true}
+$('#go').onclick=start;$('#end').onclick=()=>stop(call);setInterval(meter,10);requestAnimationFrame(draw);
+</script></body></html>

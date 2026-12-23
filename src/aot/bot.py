@@ -25,6 +25,7 @@ from pipecat.frames.frames import (
     FunctionCallResultProperties,
     InterruptionFrame,
     LLMContextFrame,
+    OutputTransportMessageFrame,
     TTSAudioRawFrame,
     TTSSpeakFrame,
     TTSStartedFrame,
@@ -44,8 +45,8 @@ from pipecat.utils.text.base_text_aggregator import TextType
 from . import tts
 from .bundle import Bundle
 from .config import Agent, load_agent, load_env
-from .contracts import Heard, Line, Turn
-from .session import Baseline, Compiled
+from .contracts import Heard, Line, Playing, Turn, Waited
+from .session import Baseline, Compiled, as_dict
 from .turns import TurnMerger
 from .voice import audio
 
@@ -57,9 +58,9 @@ KINDS = {"StartOfTurn": "start", "Update": "update", "EagerEndOfTurn": "pause", 
 class Ears(DeepgramFluxSTTService):
     """Flux events to the turn merger, and its decisions back to Flux and the pipeline."""
 
-    def __init__(self, turns: TurnMerger, note, **kwargs):
+    def __init__(self, turns: TurnMerger, session: Compiled, **kwargs):
         super().__init__(**kwargs)
-        self._turns, self._note = turns, note
+        self._turns, self._session = turns, session
 
     async def _handle_turn_info(self, data):
         if data.get("event") not in KINDS:
@@ -68,10 +69,12 @@ class Ears(DeepgramFluxSTTService):
                   start_ms=round((data.get("audio_window_start") or 0) * 1000), end_ms=round((data.get("audio_window_end") or 0) * 1000),
                   timed_out=data.get("trigger") == "timeout")
         if h.kind != "update":
-            self._note(h)
+            self._session.note(h)
         if h.timed_out:
             logger.info(f"Waited {GIVE_UP_MS} ms for the rest of: {h.text}")
         answered = self._turns.answered(h)
+        if h.kind == "update" and not answered:
+            self._session.watch(as_dict(h))
         turn = self._turns.hear(h)
         if turn and turn.ended_by == "words":
             # Asking Flux to end the turn takes 0.3 s or more, so go ahead and tell it at the same time.
@@ -126,19 +129,23 @@ class Brain(FrameProcessor):
 
     async def _greet(self):
         await self.push_frame(TTSStartedFrame())
-        await self._say(self.session.greeting())
+        await self._say(0, self.session.greeting())
         await self.push_frame(TTSStoppedFrame())
 
     async def _reply(self, turn: Turn):
         await self.push_frame(TTSStartedFrame())
         self._replied_at = time.monotonic()
         async for line in self.session.reply(turn):
-            await self._say(line)
+            await self._say(turn.id, line)
         await self.push_frame(TTSStoppedFrame())
         if self.session.turns and self.session.turns[-1].end:
             await self.push_frame(EndWorkerFrame())
 
-    async def _say(self, line: Line):
+    async def _say(self, turn: int, line: Line):
+        playing = as_dict(Playing(turn=turn, text=line.text, live=line.pcm is None, secs=line.pcm and round(len(line.pcm) / 2 / tts.RATE, 2)))
+        self.session.trace.append(playing)
+        # This queues behind the audio of the sentence before, so the screen changes when this one starts.
+        await self.push_frame(OutputTransportMessageFrame(playing))
         await self.push_frame(TTSTextFrame(line.text, TextType.SENTENCE))
         async for pcm in audio(line, self._live):
             await self.push_frame(TTSAudioRawFrame(audio=pcm, sample_rate=tts.RATE, num_channels=1))
@@ -171,7 +178,7 @@ def build(session: Compiled | Baseline, transport, http: httpx.AsyncClient, obse
     if isinstance(session, Compiled):
         flux.eager_eot_threshold, flux.eot_threshold, flux.eot_timeout_ms = EARLY, 1.0, GIVE_UP_MS
         turns = TurnMerger(session.read)
-        stt = Ears(turns, session.note, api_key=key, settings=flux)
+        stt = Ears(turns, session, api_key=key, settings=flux)
         context, middle = LLMContext(), [Brain(session, turns, http)]
     else:
         stt = DeepgramFluxSTTService(api_key=key, settings=flux)
@@ -217,6 +224,13 @@ async def bot(runner_args):
             params=TransportParams(audio_in_enabled=True, audio_out_enabled=True),
         )
         worker = build(session, transport, http, idle_secs=120)
+        if not args.usual:
+            session.watch = runner_args.webrtc_connection.send_app_message
+
+        @transport.event_handler("on_app_message")
+        async def message(_transport, m, _sender):
+            if not args.usual and isinstance(m, dict) and m.get("stage") == "Waited":
+                session.trace.append(as_dict(Waited(turn=m["turn"], ms=m["ms"])))
 
         @transport.event_handler("on_client_connected")
         async def connected(_transport, _client):
@@ -237,7 +251,13 @@ async def bot(runner_args):
 
 
 def main():
+    from fastapi.responses import FileResponse
+    from pipecat.runner.run import app
     from pipecat.runner.run import main as serve
+
+    @app.get("/", include_in_schema=False)
+    async def playground():
+        return FileResponse(Path(__file__).parent / "playground/index.html", headers={"Cache-Control": "no-store"})
 
     p = argparse.ArgumentParser(prog="aot talk")
     p.add_argument("agent", nargs="?", default="examples/dental/agent.yaml")
