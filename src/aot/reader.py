@@ -95,6 +95,9 @@ class Reader:
             found = [(l, p) for l, p in found if l not in self.g.answers or p >= self.sure]
         labels = list(dict.fromkeys(l for l, p in found if not self._weak_switch(l, p, st)))
         asked = st.asked in ("confirm", "offer", "change", "more")
+        topics = {l for l in labels if real(l)}
+        if topics and topics <= set(st.just_answered) and text.rstrip().endswith("?") and len(text.split()) > 3:
+            return [OFF_MAP], ents  # "but do you take BlueRiver specifically?": our recorded answer wasn't enough
         if asked and not set(labels) & {"affirm", "deny", "stop_task", "goodbye"}:
             # The answer often comes first: "yes book it", "no make it Tuesday".
             words = re.findall(r"[\w']+", text)

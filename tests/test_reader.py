@@ -115,3 +115,9 @@ def test_a_caller_who_wants_a_repeat_gets_it(read):
     "I think that's everything for today."])
 def test_a_long_sentence_is_not_a_yes_to_anything_else(read, text):
     assert "affirm" not in read(text, CallState(task=None, asked="more")).intents
+
+
+@pytest.mark.parametrize("text", [
+    "Okay, but do you know if BlueRiver Dental Plus specifically is one of them?", "So you can't confirm BlueRiver Dental Plus specifically?"])
+def test_asking_again_about_what_we_just_answered_goes_to_the_live_llm(read, text):
+    assert read(text, CallState(task=None, asked="more", just_answered=["insurance"])).intents == ["off_map"]
