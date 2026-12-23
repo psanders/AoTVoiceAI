@@ -1,36 +1,44 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Playground</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fonoster Ahead-of-Time Voice AI: {{agent}}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&family=Roboto+Mono&display=swap">
 <style>
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;background:#05060a;color:#f4f6fb;overflow:hidden;font-family:"SF Pro Display",-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+html,body{height:100%;background:#06080a;color:#fff;overflow:hidden;font-family:Poppins,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 canvas{position:fixed;inset:0;width:100%;height:100%}
-header{position:fixed;inset:0 0 auto;padding:32px 40px;display:flex;justify-content:space-between;font-size:15px;color:#a3abbd;font-variant-numeric:tabular-nums}
-header b{color:#f4f6fb;font-weight:600}
+header{position:fixed;inset:0 0 auto;padding:32px 56px;display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:15px;color:#c9cdd3;min-height:101px}
+header b{color:#fff;font-weight:500}
 header svg{width:18px;height:18px;margin-right:12px;vertical-align:-3px}
-#words{position:fixed;left:50%;transform:translateX(-50%);bottom:250px;width:min(980px,88vw);text-align:center;font-size:36px;line-height:1.25;font-weight:500;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 0 24px #05060a,0 0 8px #05060a}
-#words span{opacity:.16;transition:opacity .2s}#words span.on{opacity:1}
-#words.caller{color:#b9c6ff}
-#story{position:fixed;inset:auto 0 56px;display:flex;flex-direction:column;align-items:center;gap:20px;padding:0 24px}
-#sum{font-size:18px;line-height:1.4;color:#d5dae6;text-align:center;text-wrap:balance;opacity:0;transition:opacity .4s}#sum.on{opacity:1}
-#trail{display:flex}
-.stop{padding:0 28px;opacity:0;transform:translateY(8px);transition:.35s cubic-bezier(.2,.8,.2,1);border-left:1px solid #ffffff24}
-.stop:first-child{border:0}.stop.on{opacity:1;transform:none}
-.stop small{display:block;font-size:13px;color:#949db1;margin-bottom:6px;white-space:nowrap}
-.stop p{font-size:17px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;max-width:340px;overflow:hidden;text-overflow:ellipsis}
-.mint{color:#4df0b4}.amber{color:#ffb865}
-button{font:inherit;cursor:pointer;border:0;border-radius:99px}
+header div:last-child{display:flex;align-items:center;gap:20px;white-space:nowrap}
+#clock,.who,#totals b{font-family:"Roboto Mono",monospace;font-weight:400;font-variant-numeric:tabular-nums}
+#clock{font-size:14px;color:#9aa0a8}
+button{font:inherit;font-weight:500;cursor:pointer}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-#story:has(+#go:not([hidden])){bottom:164px}
-#go{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#f4f6fb;color:#05060a;font-size:17px;font-weight:600;padding:16px 36px}
+#end{font-size:14px;color:#fff;background:none;border:1px solid #3a3d42;border-radius:8px;padding:7px 16px}
+#go{position:fixed;left:50%;bottom:max(150px,20vh);transform:translateX(-50%);background:#fff;color:#06080a;border:0;border-radius:8px;font-size:16px;padding:14px 32px}
 #go:disabled{opacity:.6;cursor:default}
-#end{background:#ffffff1a;color:#f4f6fb;font-size:14px;padding:8px 16px;margin:-8px 0 -8px 16px}
+/* The turn being spoken is large. When it ends it moves up, small and gray, and the one before it leaves. */
+.turn{position:fixed;top:0;left:50%;width:min(720px,86vw);margin-left:calc(min(720px,86vw)/-2);text-align:center;transform-origin:50% 0;transition:transform .6s cubic-bezier(.3,.7,.1,1),opacity .45s;opacity:0}
+.turn.in{opacity:1}.turn.gone{opacity:0;transition:transform .6s cubic-bezier(.3,.7,.1,1),opacity .2s}
+.who{font-size:14px;line-height:18px;margin-bottom:20px;transition:color .5s,transform .6s cubic-bezier(.3,.7,.1,1)}
+.words{font-size:46px;line-height:1.22;letter-spacing:-.011em;text-wrap:balance;overflow-wrap:anywhere;color:#fff;transition:color .5s,font-size .3s}
+.words.long{font-size:36px}.words.longer{font-size:27px}
+.words span{color:#5a6069;transition:color .2s}.words span.on{color:inherit}
+.how{font-size:17px;line-height:1.45;color:#8b929b;margin-top:22px;min-height:25px;opacity:0;transition:opacity .4s}.how.on{opacity:1}
+.last .who{color:#7f868f!important;transform:scale(1.94)}
+.last .words,.last .words span{color:#8b929b}.last .how{opacity:0}
+.caller .who{color:#a99bff}.recorded .who{color:#39e19e}.live .who{color:#ffa45c}
+#msg{position:fixed;left:50%;bottom:calc(max(150px,20vh) + 76px);transform:translateX(-50%);width:min(560px,86vw);text-align:center;font-size:17px;color:#c9cdd3}
+#totals{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);display:flex;text-align:center;font-size:13px;color:#7f868f}
+#totals div{width:170px}#totals b{display:block;font-size:24px;line-height:32px;color:#c9cdd3}
 [hidden]{display:none!important}
-@media(max-width:800px){header{padding:20px}#words{font-size:26px}#trail{display:grid;grid-template-columns:1fr 1fr;gap:16px 0}.stop{padding:0 16px}.stop:nth-child(3){border:0}.stop p{font-size:15px;max-width:42vw}#sum{font-size:16px}#story{bottom:28px}#words{bottom:270px}}
+@media(max-width:800px){header{padding:20px}.words{font-size:32px}.words.long{font-size:26px}.words.longer{font-size:21px}#totals{bottom:28px}#totals div{width:30vw}}
+@media(prefers-reduced-motion:reduce){.turn,.who,.words{transition:opacity .3s}}
 </style></head><body>
 <canvas id="gl"></canvas>
-<header><div><svg viewBox="0 0 16 16" role="img" aria-label="Fonoster"><path d="M0 8A8 8 0 0 1 8 0A8 8 0 0 1 16 8A8 8 0 0 1 8 16H0Z" fill="#fff"/></svg><b id="clock"></b></div><div><span id="p50"></span><button id="end" hidden>End call</button></div></header>
-<div id="words" aria-live="polite"></div>
-<div id="story"><div id="sum" role="status"></div><div id="trail"></div></div>
+<header><div><svg viewBox="0 0 16 16" role="img" aria-label="Fonoster"><path d="M0 8A8 8 0 0 1 8 0A8 8 0 0 1 16 8A8 8 0 0 1 8 16H0Z" fill="#fff"/></svg><b>Fonoster Ahead-of-Time Voice AI:</b> {{agent}}</div><div><span id="clock"></span><button id="end" hidden>End call</button></div></header>
+<main id="turns" aria-live="polite"></main>
+<div id="msg" role="status"></div>
+<div id="totals"><div><b id="nlu">0</b>NLU runtime answers</div><div><b id="llm">0</b>Live LLM answers</div><div><b id="p50">–</b>p50 wait</div></div>
 <button id="go">Start call</button>
 <script>
 const $=q=>document.querySelector(q),now=()=>performance.now();
@@ -41,13 +49,13 @@ const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const NOISE=`float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+3.1;a*=.5;}return s;}`;
-const GLOW=`precision highp float;uniform vec2 R,place;uniform float T,wake;uniform vec3 B,c1,c2;${NOISE}
-void main(){vec2 p=(gl_FragCoord.xy*2.-R)/R.y;p.y-=place.x;p*=vec2(.7,1.1);vec3 c=mix(c1,c2,.5)*exp(-dot(p,p)*1.6)*(.035+.09*B.x)*wake;
+const GLOW=`precision highp float;uniform vec2 R;uniform vec3 place;uniform float T,wake;uniform vec3 B,c1,c2;${NOISE}
+void main(){vec2 p=(gl_FragCoord.xy*2.-R)/R.y;p-=vec2(place.z*R.x/R.y,place.x);p*=vec2(.7,1.1);vec3 c=mix(c1,c2,.5)*exp(-dot(p,p)*1.6)*(.035+.09*B.x)*wake;
  c=1.-exp(-c*1.35);c+=(h(vec3(gl_FragCoord.xy,T))-.5)*.012;gl_FragColor=vec4(c+vec3(.018,.022,.036),1.);}`;
-const PV=`attribute vec4 a;uniform vec2 R;uniform float T,think;uniform vec3 B;uniform vec2 place;varying float v;varying float m;${NOISE}
+const PV=`attribute vec4 a;uniform vec2 R;uniform float T,think;uniform vec3 B;uniform vec3 place;varying float v;varying float m;${NOISE}
 void main(){vec3 p=a.xyz;float s=T*.16,cs=cos(s),sn=sin(s);p.xz=mat2(cs,-sn,sn,cs)*p.xz;
  float d=fbm(p*1.7+vec3(0,T*.45,0)),e=n(p*5.+T*1.4);float r=.43+(d-.47)*(.14+.80*B.x)+(e-.5)*(.02+.16*B.y)+a.w*.015-think*.14;
- r+=step(.955,a.w)*(.05+.22*B.z)*e;p*=r;float z=1./(2.5-p.z);gl_Position=vec4(p.x*z*2.5*place.y*R.y/R.x,p.y*z*2.5*place.y+place.x,0.,1.);
+ r+=step(.955,a.w)*(.05+.22*B.z)*e;p*=r;float z=1./(2.5-p.z);gl_Position=vec4(p.x*z*2.5*place.y*R.y/R.x+place.z,p.y*z*2.5*place.y+place.x,0.,1.);
  m=clamp(d*1.5-.2+.4*p.y,0.,1.);v=smoothstep(-.65,.6,p.z)*(.85+1.1*B.x)+.12+think*.25;gl_PointSize=(1.1+2.3*smoothstep(-.4,.6,p.z)+1.6*B.y)*R.y/1000.;}`;
 const PF='precision highp float;uniform vec3 c1,c2;uniform float wake;varying float v;varying float m;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.2,d)*v*wake;gl_FragColor=vec4(mix(c2,mix(c1,vec3(1),.25),m)*a,a);}';
 function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);const u={};return{p,a:gl.getAttribLocation(p,'a'),u:k=>u[k]??=gl.getUniformLocation(p,k)}}
@@ -56,14 +64,16 @@ gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array
 {const a=new Float32Array(NP*4);for(let i=0;i<NP;i++){const y=1-2*(i+.5)/NP,r=Math.sqrt(1-y*y),t=i*2.399963;a.set([Math.cos(t)*r,y,Math.sin(t)*r,(i*.754877)%1],i*4)}gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW)}
 const PAL={idle:[[.36,.44,.95],[.55,.25,.85]],caller:[[.45,.58,1],[.62,.32,1]],think:[[.8,.88,1],[.45,.55,1]],recorded:[[.16,.95,.66],[.05,.55,.95]],live:[[1,.62,.22],[1,.22,.45]]};
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches?.35:1;
-let cur=PAL.idle.map(x=>[...x]),B=[0,0,0],think=0,wake=0,T=20,last=now();
+let cur=PAL.idle.map(x=>[...x]),B=[0,0,0],think=0,wake=0,T=20,last=now(),side=0,ready=0,veil=1;
 function draw(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;const look=state(),s=look=='recorded'||look=='live'?agent.bands():look=='caller'?mic.bands():[0,0,0];
  T+=dt*(.75+B[0]*1.3)*CALM;wake=Math.min(1,wake+dt*.8);const near=(v,to,k)=>v+(to-v)*(1-Math.exp(-dt*k));
  B=B.map((v,i)=>near(v,s[i]*CALM,s[i]>v?16:6));think=near(think,look=='think'?1:0,11);cur=cur.map((c,j)=>c.map((v,i)=>near(v,PAL[look][j][i],5.5)));
  light();
  const d=Math.min(devicePixelRatio||1,1.5),w=innerWidth*d|0,h=innerHeight*d|0;if(C.width!=w||C.height!=h){C.width=w;C.height=h}gl.viewport(0,0,w,h);
- const H=innerHeight,room=Math.max(150,H-440),mid=64+room/2,place=[1-mid/(H/2),Math.min(1.1,room/H/.54,innerWidth/H/1.15)];
- const set=q=>{gl.useProgram(q.p);gl.uniform2f(q.u('R'),w,h);gl.uniform2f(q.u('place'),...place);gl.uniform1f(q.u('T'),T);gl.uniform1f(q.u('think'),think);gl.uniform1f(q.u('wake'),wake);gl.uniform3f(q.u('B'),...B);gl.uniform3f(q.u('c1'),...cur[0]);gl.uniform3f(q.u('c2'),...cur[1])};
+ side=near(side,where(),4.5);ready=near(ready,call?.pc?1:0,3);const W=innerWidth/innerHeight,place=[.16-.187*ready,Math.min(1.09,W/1.45)*(.72+.28*ready),side];
+ // Dim while it passes behind the words.
+ const words=item&&!item.done,pass=Math.min(1,Math.max(0,(Math.abs(side)-.45)/.45));veil=near(veil,words?.12+.88*pass:1,14);
+ const set=q=>{gl.useProgram(q.p);gl.uniform2f(q.u('R'),w,h);gl.uniform3f(q.u('place'),...place);gl.uniform1f(q.u('T'),T);gl.uniform1f(q.u('think'),think);gl.uniform1f(q.u('wake'),wake*veil);gl.uniform3f(q.u('B'),...B);gl.uniform3f(q.u('c1'),...cur[0]);gl.uniform3f(q.u('c2'),...cur[1])};
  gl.disable(gl.BLEND);set(full);gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.enableVertexAttribArray(full.a);gl.vertexAttribPointer(full.a,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);set(pts);gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.enableVertexAttribArray(pts.a);gl.vertexAttribPointer(pts.a,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,NP);
  requestAnimationFrame(draw)}
@@ -84,35 +94,55 @@ const mic=new Ear(.012),agent=new Ear(.004);
 
 // ---- The call as it happens. The server sends each decision; see contracts.py.
 let call=null;
-const fresh=()=>({at:now(),turn:0,open:false,playing:null,due:null,rows:{},waits:[],turns:0,llm:0});
+const fresh=()=>({at:now(),turn:0,open:false,playing:null,due:null,lane:'',waits:[],nlu:0,llm:0});
 function state(){const t=now();if(!call?.pc)return'idle';if(call.playing&&t-agent.heard<900)return call.playing.live?'live':'recorded';
  if(call.due!=null)return'think';if(t-mic.heard<180)return'caller';return call.open&&t-mic.heard<2600?'think':'idle'}
-const PLAIN={inform:'Details',off_map:'Something new',affirm:'Yes',deny:'No'},plain=s=>{s=s.replaceAll('_',' ');return s[0].toUpperCase()+s.slice(1)};
+// The swarm sits with whoever has the floor: the agent on the left, the caller on the right, and in the middle while an answer is on its way.
+function where(){if(!call?.pc||call.due!=null&&!call.playing)return 0;if(state()=='caller')return 1;return call.playing?-1:call.open?1:side<0?-1:side>0?1:0}
 const show={
- Heard(m){if(!m.text||m.kind=='end')return;call.open=true;call.playing=null;words(m.text,'caller');if(m.kind=='update')clear()},
- Turn(m){call.turn=m.id;call.open=false;call.due=m.id;call.rows={};call.playing=null;clear();words(m.text,'caller')},
- Reading(m){const v=Object.values(m.values).map(plain).join(', '),what=m.intents.map(x=>PLAIN[x]??plain(x)).join(', ');call.reading=m;row('Understood',v&&m.intents.join()=='inform'?v:v?`${what}: ${v}`:what||'Nothing')},
- Route(m){if(m.lane=='quiet'){call.due=null;return}row('Answered by',{graph:'Graph',llm:'Live LLM',again:'Same answer',sorry:'Graph'}[m.lane],m.lane=='llm'?'amber':'mint');if(m.lane=='llm'){$('#sum').textContent="This wasn't planned for, so the live LLM is answering.";$('#sum').className='on'}},
- Playing(m){if(m.turn<call.turn)return;call.playing=m;words(m.text,'',m.secs??m.text.length/15);call.rows.live||=m.live;call.rows.rec||=!m.live;const r=call.rows;
-  row('Voice',r.live&&r.rec?'Recorded and live':r.live?'Live':'Recorded',r.live&&r.rec?'':r.live?'amber':'mint')},
- Done(m){if(m.turn<call.turn)return;call.turns++;call.llm+=m.llm;$('#sum').textContent=m.summary;$('#sum').className='on'},
+ Heard(m){if(!m.text||m.kind=='end')return;call.open=true;call.playing=null;if(!(item?.who=='caller'&&!item.done))begin('caller','Caller is talking');write(item,m.text)},
+ Turn(m){call.turn=m.id;call.open=false;call.due=m.id;call.playing=null;call.lane='';if(!(item?.who=='caller'&&!item.done))begin('caller','Caller is talking');write(item,m.text);finish()},
+ Route(m){call.lane=m.lane;if(m.lane=='quiet')call.due=null},
+ Playing(m){if(m.turn<call.turn)return;const first=!(item?.who=='agent'&&item.turn==m.turn);
+  if(first){begin('agent','');item.turn=m.turn;if(m.turn){call[call.lane=='llm'?'llm':'nlu']++;totals()}}
+  call.playing=m;item.live||=m.live;item.rec||=!m.live;item.el.classList.toggle('live',m.live);item.el.classList.toggle('recorded',!m.live);
+  item.label.textContent=m.live?'Speaking live':'Playing a recording';write(item,m.text,m.secs??m.text.length/15)},
 };
+const say=ms=>{const s=ms.toLocaleString('en-US')+' ms';return{llm:call.playing?.live?`Not planned for, so the live LLM answered in ${s}.`:`The live LLM worked out what they meant in ${s}.`,
+ sorry:`Didn't understand, so it said so in ${s}.`,again:`They talked over the answer, so it was said again in ${s}.`}[call.lane]??`Answered by the NLU runtime in ${s}.`};
 // The caller's wait: from their last sound to our first.
 function meter(){const t=now();mic.listen(t);const before=agent.heard;agent.listen(t);
  if(call?.due!=null&&call.playing&&call.playing.turn==call.due&&agent.heard>before){const ms=Math.round(t-mic.heard),turn=call.due;call.due=null;
-  if(ms>0&&ms<15000){call.waits.push(ms);row('Caller waited',ms.toLocaleString('en-US')+' ms',ms>1500?'amber':'');const s=[...call.waits].sort((a,b)=>a-b);$('#p50').innerHTML=`Typical wait (p50) <b>${Math.round((s[(s.length-1)>>1]+s[s.length>>1])/2).toLocaleString('en-US')} ms</b>`;send({type:'aot',stage:'Waited',turn,ms})}}
+  if(ms>0&&ms<15000){call.waits.push(ms);totals();item.how.textContent=say(ms);item.how.classList.add('on');send({type:'aot',stage:'Waited',turn,ms})}}
  if(call)$('#clock').textContent=(s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`)((t-call.at)/1000|0)}
-const make=(t,c,x)=>{const e=document.createElement(t);e.className=c;e.textContent=x;return e};
-function row(k,v,c=''){const f=$('#trail');let e=[...f.children].find(x=>x.firstChild.textContent==k);if(!e){e=make('div','stop','');e.append(make('small','',k),make('p','',''));f.append(e);requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('on')))}e.lastChild.textContent=v;e.lastChild.title=v;e.lastChild.className=c}
-function clear(){$('#trail').replaceChildren();$('#sum').className=''}
-let spans=[],began=0;
-function words(text,who,secs){const w=$('#words'),ws=text.split(' '),len=ws.map(x=>x.length+1.5),sum=len.reduce((a,b)=>a+b,0);let at=0;w.className=who;began=now();
- spans=ws.map((x,i)=>{const s=make('span',secs?'':'on',x);s.at=secs?at/sum*secs*940:0;at+=len[i];return s});w.replaceChildren(...spans.flatMap(s=>[s,' ']))}
-function light(){const t=now()-began;for(const s of spans)if(t>=s.at)s.classList.add('on')}
+function totals(){const s=[...call.waits].sort((a,b)=>a-b);$('#nlu').textContent=call.nlu;$('#llm').textContent=call.llm;
+ $('#p50').textContent=s.length?Math.round((s[(s.length-1)>>1]+s[s.length>>1])/2).toLocaleString('en-US')+' ms':'–'}
+
+// ---- The turns: one large in the center, the one before it small above.
+let item=null,prev=null;
+const SMALL=.48,make=(c,p)=>{const e=document.createElement('div');e.className=c;p.append(e);return e};
+function begin(who,label){finish();const el=make('turn '+who,$('#turns'));item={who,el,label:make('who',el),words:make('words',el),how:make('how',el),spans:[],done:false};item.label.textContent=label;
+ place(item);el.getBoundingClientRect();el.classList.add('in')}
+// The active turn becomes the last one, and the last one leaves.
+function finish(){if(!item||item.done)return;item.done=true;if(prev){const old=prev;old.el.classList.add('gone');old.y-=50;move(old,SMALL);setTimeout(()=>old.el.remove(),700)}prev=item;
+ if(item.who=='agent')item.label.textContent='Agent, '+(item.live&&item.rec?'recorded and live':item.live?'live':'recorded');else item.label.textContent='Caller';
+ item.el.classList.add('last');
+ const s=item.sentences;if(s&&s.length>1)fill(item,s.at(-1).text);  // its question is what the next words answer
+ place(item)}
+const move=(i,k)=>{i.el.style.transform=`translateY(${i.y}px) scale(${k})`};
+function place(i){const top=innerHeight*.35;i.y=i.done?Math.max(96,top-innerHeight*.085-(i.how.offsetTop-22)*SMALL):top;move(i,i.done?SMALL:1)}
+function fill(i,text){i.words.classList.toggle('long',text.length>75);i.words.classList.toggle('longer',text.length>170);i.words.replaceChildren(...text.trim().split(/\s+/).flatMap(w=>{const s=document.createElement('span');s.textContent=w;return[s,' ']}));i.spans=[...i.words.children]}
+// Words light up as they are spoken. Without a length, they already were.
+function write(i,text,secs){if(!secs){fill(i,text);i.spans.forEach(s=>s.classList.add('on'));return}
+ i.sentences=[...(i.sentences??[]),{text}];const all=i.sentences.map(x=>x.text.trim()).join(' '),n=i.sentences.slice(0,-1).reduce((a,x)=>a+x.text.trim().split(/\s+/).length,0);
+ fill(i,all);const t0=now(),mine=i.spans.slice(n),len=mine.map(s=>s.textContent.length+1.5),sum=len.reduce((a,b)=>a+b,0);let at=0;
+ i.spans.slice(0,n).forEach(s=>s.classList.add('on'));mine.forEach((s,k)=>{s.at=t0+at/sum*secs*940;at+=len[k]})}
+function light(){const t=now();if(item&&!item.done)for(const s of item.spans)if(s.at<=t)s.classList.add('on')}
+addEventListener('resize',()=>{for(const i of new Set([prev,item]))if(i)place(i)});
 
 // ---- The connection.
 const send=m=>{if(call?.ch?.readyState=='open')call.ch.send(typeof m=='string'?m:JSON.stringify(m))};
-async function start(){const go=$('#go');go.disabled=true;go.textContent='Connecting…';clear();words('','');$('#p50').textContent='';const c=fresh();
+async function start(){const go=$('#go');go.disabled=true;go.textContent='Connecting…';$('#msg').textContent='';const c=fresh();
  try{
   c.ctx=new AudioContext();c.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});mic.on(c.ctx,c.mic);
   const pc=c.pc=new RTCPeerConnection();pc.addTrack(c.mic.getAudioTracks()[0],c.mic);
@@ -122,12 +152,11 @@ async function start(){const go=$('#go');go.disabled=true;go.textContent='Connec
   c.ch.onmessage=e=>{const m=JSON.parse(e.data);if(call!==c)return;if(m.type=='signalling'&&m.message?.type=='peerLeft')stop(c);else show[m.stage]?.(m)};
   await pc.setLocalDescription(await pc.createOffer());
   await new Promise(r=>{if(pc.iceGatheringState=='complete')r();pc.onicegatheringstatechange=()=>pc.iceGatheringState=='complete'&&r();setTimeout(r,2000)});
-  call=c;const r=await fetch('/api/offer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sdp:pc.localDescription.sdp,type:pc.localDescription.type})});
+  call=c;totals();const r=await fetch('/api/offer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sdp:pc.localDescription.sdp,type:pc.localDescription.type})});
   if(!r.ok)throw Error('The server refused the call');
   await pc.setRemoteDescription(await r.json());c.ping=setInterval(()=>send('ping'),1000);go.hidden=true;$('#end').hidden=false;
  }catch(e){console.error(e);call=c;stop(c,e.name=='NotAllowedError'?'Allow the microphone to start a call.':e.name=='NotFoundError'?'No microphone found.':"Couldn't connect. Is the server running?")}}
-function stop(c,why){if(call!==c)return;call=null;clearInterval(c.ping);c.mic?.getTracks().forEach(t=>t.stop());c.pc?.close();c.ctx?.close();mic.off();agent.off();clear();words('','');
- $('#sum').textContent=why??(c.turns?`${c.turns} ${c.turns==1?'turn':'turns'}, ${c.turns-c.llm} with no LLM.`:'');$('#sum').className='on';
+function stop(c,why){if(call!==c)return;call=null;clearInterval(c.ping);c.mic?.getTracks().forEach(t=>t.stop());c.pc?.close();c.ctx?.close();mic.off();agent.off();$('#turns').replaceChildren();item=prev=null;$('#msg').textContent=why??'';
  const go=$('#go');go.hidden=go.disabled=false;go.textContent='Start call';$('#end').hidden=true}
 $('#go').onclick=start;$('#end').onclick=()=>stop(call);setInterval(meter,10);requestAnimationFrame(draw);
 </script></body></html>

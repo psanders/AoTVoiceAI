@@ -15,7 +15,6 @@ from .fallback import LiveLLM, sentences
 from .reader import Reader
 from .router import Router
 from .runtime import Runtime, Say
-from .story import tell
 from .voice import VoiceRouter
 
 
@@ -82,13 +81,13 @@ class Compiled:
         if isinstance(turn, str):
             turn = Turn(id=len(self.turns) + 1, text=turn, ended_by="text")
         self.note(turn)
-        state = self.note(self.rt.state())
+        self.note(self.rt.state())
         reading = self.note(self.read(turn.text))
         route = self.note(self.router.route(turn, reading))
         if route.lane == "again":
             for line in self.last:
                 yield line
-            self.note(Done(turn=turn.id, llm=False, tools=[], think_ms=0, summary=tell(reading, route, [], self.last)))
+            self.note(Done(turn=turn.id, llm=False, tools=[], think_ms=0))
             return
         st = TurnStats(heard=turn.text)
         self.turns.append(st)
@@ -108,9 +107,7 @@ class Compiled:
         finally:
             if st.said:
                 self.log.append(("agent", " ".join(st.said)))
-            tools = [(name, outcome) for name, _, outcome in st.calls]
-            self.note(Done(turn=turn.id, llm=st.llm, tools=tools, think_ms=round(st.think_ms),
-                           summary=tell(reading, route, tools, self.last, st.llm, st.rescued, state.slot)))
+            self.note(Done(turn=turn.id, llm=st.llm, tools=[(name, outcome) for name, _, outcome in st.calls], think_ms=round(st.think_ms)))
 
     async def _say(self, turn: Turn, reading: Reading, route, st: TurnStats) -> AsyncIterator[Say | str]:
         if route.lane == "quiet":

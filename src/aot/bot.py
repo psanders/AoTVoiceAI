@@ -251,13 +251,17 @@ async def bot(runner_args):
 
 
 def main():
-    from fastapi.responses import FileResponse
+    from html import escape
+
+    from fastapi.responses import HTMLResponse
     from pipecat.runner.run import app
     from pipecat.runner.run import main as serve
 
     @app.get("/", include_in_schema=False)
     async def playground():
-        return FileResponse(Path(__file__).parent / "playground/index.html", headers={"Cache-Control": "no-store"})
+        name = load_agent(p.parse_known_args()[0].agent).name
+        page = (Path(__file__).parent / "playground/index.html").read_text().replace("{{agent}}", escape(name))
+        return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
     p = argparse.ArgumentParser(prog="aot talk")
     p.add_argument("agent", nargs="?", default="examples/dental/agent.yaml")

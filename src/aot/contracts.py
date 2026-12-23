@@ -103,14 +103,13 @@ class Playing(Message):
 
 
 class Done(Message):
-    """How a turn was answered, for people to read."""
+    """How a turn was answered."""
     turn: int
     llm: bool
     tools: list[tuple[str, str]]
     """Each tool we used and what came back."""
     think_ms: int
     """From the caller's words to our first sentence, without recognizing or playing audio."""
-    summary: str
 
 
 class Waited(Message):
