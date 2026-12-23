@@ -1,0 +1,360 @@
+[
+ {
+  "file": "orion-00.wav",
+  "voice": "aura-2-orion-en",
+  "text": "I need to cancel my visit.",
+  "agent_asked": "Thanks for calling Bright Smile Dental. How can I help you?",
+  "state": {
+   "task": null,
+   "asked": "none",
+   "slot": ""
+  },
+  "text_matcher": "cancel_visit",
+  "reader_in_context": [
+   "cancel_visit"
+  ]
+ },
+ {
+  "file": "orion-01.wav",
+  "voice": "aura-2-orion-en",
+  "text": "Friday works for me.",
+  "agent_asked": "What day works for you?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "day"
+  },
+  "text_matcher": "inform",
+  "reader_in_context": []
+ },
+ {
+  "file": "orion-02.wav",
+  "voice": "aura-2-orion-en",
+  "text": "Eleven thirty.",
+  "agent_asked": "And what time would you like?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "time"
+  },
+  "text_matcher": "inform",
+  "reader_in_context": [
+   "inform"
+  ]
+ },
+ {
+  "file": "orion-03.wav",
+  "voice": "aura-2-orion-en",
+  "text": "Daniel Okafor.",
+  "agent_asked": "Good news, ten is open. What name should I put the cleaning under?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "name"
+  },
+  "text_matcher": "inform",
+  "reader_in_context": [
+   "inform"
+  ]
+ },
+ {
+  "file": "orion-04.wav",
+  "voice": "aura-2-orion-en",
+  "text": "Yes, go ahead.",
+  "agent_asked": "So that's Tuesday at ten. Shall I book it?",
+  "state": {
+   "task": "book_visit",
+   "asked": "confirm",
+   "slot": ""
+  },
+  "text_matcher": "affirm",
+  "reader_in_context": [
+   "affirm"
+  ]
+ },
+ {
+  "file": "orion-05.wav",
+  "voice": "aura-2-orion-en",
+  "text": "Yes, please do.",
+  "agent_asked": "So that's Tuesday at ten. Shall I book it?",
+  "state": {
+   "task": "book_visit",
+   "asked": "confirm",
+   "slot": ""
+  },
+  "text_matcher": "affirm",
+  "reader_in_context": [
+   "affirm"
+  ]
+ },
+ {
+  "file": "orion-06.wav",
+  "voice": "aura-2-orion-en",
+  "text": "Yeah, book it, please.",
+  "agent_asked": "So that's Tuesday at ten. Shall I book it?",
+  "state": {
+   "task": "book_visit",
+   "asked": "confirm",
+   "slot": ""
+  },
+  "text_matcher": "affirm",
+  "reader_in_context": [
+   "affirm"
+  ]
+ },
+ {
+  "file": "orion-07.wav",
+  "voice": "aura-2-orion-en",
+  "text": "No, thanks, bye.",
+  "agent_asked": "Is there anything else I can help you with?",
+  "state": {
+   "task": null,
+   "asked": "more",
+   "slot": ""
+  },
+  "text_matcher": "goodbye",
+  "reader_in_context": [
+   "goodbye"
+  ]
+ },
+ {
+  "file": "orion-08.wav",
+  "voice": "aura-2-orion-en",
+  "text": "No, that's everything, thank you.",
+  "agent_asked": "Is there anything else I can help you with?",
+  "state": {
+   "task": null,
+   "asked": "more",
+   "slot": ""
+  },
+  "text_matcher": "thanks",
+  "reader_in_context": [
+   "deny",
+   "thanks"
+  ]
+ },
+ {
+  "file": "orion-09.wav",
+  "voice": "aura-2-orion-en",
+  "text": "Do you offer sedation?",
+  "agent_asked": "What day works for you?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "day"
+  },
+  "text_matcher": "off_map",
+  "reader_in_context": [
+   "off_map"
+  ]
+ },
+ {
+  "file": "orion-10.wav",
+  "voice": "aura-2-orion-en",
+  "text": "Thursday, please.",
+  "agent_asked": "What day works for you?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "day"
+  },
+  "text_matcher": "inform",
+  "reader_in_context": [
+   "inform"
+  ]
+ },
+ {
+  "file": "orion-11.wav",
+  "voice": "aura-2-orion-en",
+  "text": "No, make it Thursday.",
+  "agent_asked": "So that's Tuesday at ten. Shall I book it?",
+  "state": {
+   "task": "book_visit",
+   "asked": "confirm",
+   "slot": ""
+  },
+  "text_matcher": "move_visit",
+  "reader_in_context": [
+   "deny"
+  ]
+ },
+ {
+  "file": "helena-00.wav",
+  "voice": "aura-2-helena-en",
+  "text": "I need to cancel my visit.",
+  "agent_asked": "Thanks for calling Bright Smile Dental. How can I help you?",
+  "state": {
+   "task": null,
+   "asked": "none",
+   "slot": ""
+  },
+  "text_matcher": "cancel_visit",
+  "reader_in_context": [
+   "cancel_visit"
+  ]
+ },
+ {
+  "file": "helena-01.wav",
+  "voice": "aura-2-helena-en",
+  "text": "Friday works for me.",
+  "agent_asked": "What day works for you?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "day"
+  },
+  "text_matcher": "inform",
+  "reader_in_context": []
+ },
+ {
+  "file": "helena-02.wav",
+  "voice": "aura-2-helena-en",
+  "text": "Eleven thirty.",
+  "agent_asked": "And what time would you like?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "time"
+  },
+  "text_matcher": "inform",
+  "reader_in_context": [
+   "inform"
+  ]
+ },
+ {
+  "file": "helena-03.wav",
+  "voice": "aura-2-helena-en",
+  "text": "Daniel Okafor.",
+  "agent_asked": "Good news, ten is open. What name should I put the cleaning under?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "name"
+  },
+  "text_matcher": "inform",
+  "reader_in_context": [
+   "inform"
+  ]
+ },
+ {
+  "file": "helena-04.wav",
+  "voice": "aura-2-helena-en",
+  "text": "Yes, go ahead.",
+  "agent_asked": "So that's Tuesday at ten. Shall I book it?",
+  "state": {
+   "task": "book_visit",
+   "asked": "confirm",
+   "slot": ""
+  },
+  "text_matcher": "affirm",
+  "reader_in_context": [
+   "affirm"
+  ]
+ },
+ {
+  "file": "helena-05.wav",
+  "voice": "aura-2-helena-en",
+  "text": "Yes, please do.",
+  "agent_asked": "So that's Tuesday at ten. Shall I book it?",
+  "state": {
+   "task": "book_visit",
+   "asked": "confirm",
+   "slot": ""
+  },
+  "text_matcher": "affirm",
+  "reader_in_context": [
+   "affirm"
+  ]
+ },
+ {
+  "file": "helena-06.wav",
+  "voice": "aura-2-helena-en",
+  "text": "Yeah, book it, please.",
+  "agent_asked": "So that's Tuesday at ten. Shall I book it?",
+  "state": {
+   "task": "book_visit",
+   "asked": "confirm",
+   "slot": ""
+  },
+  "text_matcher": "affirm",
+  "reader_in_context": [
+   "affirm"
+  ]
+ },
+ {
+  "file": "helena-07.wav",
+  "voice": "aura-2-helena-en",
+  "text": "No, thanks, bye.",
+  "agent_asked": "Is there anything else I can help you with?",
+  "state": {
+   "task": null,
+   "asked": "more",
+   "slot": ""
+  },
+  "text_matcher": "goodbye",
+  "reader_in_context": [
+   "goodbye"
+  ]
+ },
+ {
+  "file": "helena-08.wav",
+  "voice": "aura-2-helena-en",
+  "text": "No, that's everything, thank you.",
+  "agent_asked": "Is there anything else I can help you with?",
+  "state": {
+   "task": null,
+   "asked": "more",
+   "slot": ""
+  },
+  "text_matcher": "thanks",
+  "reader_in_context": [
+   "deny",
+   "thanks"
+  ]
+ },
+ {
+  "file": "helena-09.wav",
+  "voice": "aura-2-helena-en",
+  "text": "Do you offer sedation?",
+  "agent_asked": "What day works for you?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "day"
+  },
+  "text_matcher": "off_map",
+  "reader_in_context": [
+   "off_map"
+  ]
+ },
+ {
+  "file": "helena-10.wav",
+  "voice": "aura-2-helena-en",
+  "text": "Thursday, please.",
+  "agent_asked": "What day works for you?",
+  "state": {
+   "task": "book_visit",
+   "asked": "slot",
+   "slot": "day"
+  },
+  "text_matcher": "inform",
+  "reader_in_context": [
+   "inform"
+  ]
+ },
+ {
+  "file": "helena-11.wav",
+  "voice": "aura-2-helena-en",
+  "text": "No, make it Thursday.",
+  "agent_asked": "So that's Tuesday at ten. Shall I book it?",
+  "state": {
+   "task": "book_visit",
+   "asked": "confirm",
+   "slot": ""
+  },
+  "text_matcher": "move_visit",
+  "reader_in_context": [
+   "deny"
+  ]
+ }
+]
