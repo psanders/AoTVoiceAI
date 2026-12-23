@@ -25,7 +25,7 @@ CALLER_VOICES = ["aura-2-orion-en", "aura-2-helena-en"]
 IN_RATE, STEP = 16000, 0.02
 QUIET = 300  # peak level under which a chunk counts as silence
 AT_ONCE = 6
-CALL_LIMIT = 240
+CALL_LIMIT = 300
 
 
 class In(BaseInputTransport):
@@ -102,9 +102,10 @@ class PhoneLine(BaseTransport):
 class Notes(BaseObserver):
     """What the recognizer heard, and what the usual pipeline used."""
 
-    def __init__(self):
+    def __init__(self, line):
         super().__init__()
-        self.heard, self.heard_at, self.tts_chars, self.llm_usd, self._seen = [], [], 0, 0.0, set()
+        self.line, self.stt_waits = line, []
+        self.heard, self.tts_chars, self.llm_usd, self._seen = [], 0, 0.0, set()
 
     async def on_push_frame(self, data):
         f = data.frame
@@ -113,7 +114,8 @@ class Notes(BaseObserver):
         if isinstance(f, TranscriptionFrame):
             self._seen.add(f.id)
             self.heard.append(f.text)
-            self.heard_at.append(time.monotonic())
+            if self.line.caller_done:  # the recognizer has decided that the caller is done
+                self.stt_waits.append(time.monotonic() - self.line.caller_done)
         elif isinstance(f, MetricsFrame):
             self._seen.add(f.id)
             for m in f.data:
@@ -149,7 +151,8 @@ def said_log(session, worker) -> list[tuple[str, str]]:
 
 
 async def one(client, http, agent: Agent, bundle: Bundle | None, goal: dict, voice: str) -> dict:
-    session, line, notes = make_session(agent, bundle, client, True, TODAY), PhoneLine(), Notes()
+    session, line, notes = make_session(agent, bundle, client, True, TODAY), PhoneLine(), None
+    notes = Notes(line)
     before = {k: dict(v) for k, v in session.backend.visits.items()}
     worker = build(session, line, http, [notes])
     runner = WorkerRunner(handle_sigint=False)
@@ -202,7 +205,7 @@ async def one(client, http, agent: Agent, bundle: Bundle | None, goal: dict, voi
     chars = sum(t.live_chars for t in session.turns) if compiled else notes.tts_chars
     return {
         "system": "compiled" if compiled else "usual", "goal": goal, "log": log, "said": said, "heard": notes.heard, "problem": problem,
-        "waits": [round(w, 3) for w in line.waits], "secs": round(secs, 1), "calendar_ok": cal,
+        "waits": [round(w, 3) for w in line.waits], "stt_waits": [round(w, 3) for w in notes.stt_waits], "secs": round(secs, 1), "calendar_ok": cal,
         "success": cal and v.got_what_they_wanted, "verdict": v.model_dump(),
         "turns": len(session.turns) if compiled else len(notes.heard), "llm_turns": sum(t.llm for t in session.turns) if compiled else None,
         "llm_usd": sum(t.llm_usd for t in session.turns) if compiled else notes.llm_usd, "tts_usd": chars * spend.TTS_PER_CHAR,
@@ -231,6 +234,7 @@ def summary(rows: list[dict]) -> dict:
         "natural": round(sum(r["verdict"]["natural"] for r in rows) / n, 2), "broken_or_timed_out": sum(bool(r["problem"]) for r in rows),
         "answers_timed": len(waits), "median_wait_ms": round(median(waits) * 1000) if waits else None,
         "p95_wait_ms": round(waits[int(len(waits) * 0.95)] * 1000) if waits else None,
+        "median_recognizer_ms": round(median(w for r in rows for w in r["stt_waits"]) * 1000) if waits else None,
         "calls_without_llm": sum(r["llm_turns"] == 0 for r in rows), "secs_per_call": round(sum(r["secs"] for r in rows) / n, 1),
         "llm_usd_per_call": round(sum(r["llm_usd"] for r in rows) / n, 5), "tts_usd_per_call": round(sum(r["tts_usd"] for r in rows) / n, 5),
         "stt_usd_per_call": round(sum(r["stt_usd"] for r in rows) / n, 5),

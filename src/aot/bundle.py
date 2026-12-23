@@ -6,6 +6,8 @@ import json
 import wave
 from pathlib import Path
 
+import numpy as np
+
 from . import values as V
 from .graph import Graph, names_in
 from .nlu import Matcher
@@ -44,6 +46,12 @@ def render(graph: Graph, line: str, vars: dict[str, str]) -> str:
     return text[:1].upper() + text[1:]
 
 
+def _trim(pcm: bytes, rate: int, quiet: int = 300) -> bytes:
+    """Drop the silence before the first word. Clips start with 0.1 to 0.5 s of it, and the caller would wait through it."""
+    loud = np.flatnonzero(np.abs(np.frombuffer(pcm, np.int16).astype(int)) > quiet)
+    return pcm[max(0, loud[0] - rate // 50) * 2 :] if len(loud) else pcm
+
+
 class Bundle:
     def __init__(self, path: str | Path):
         self.path = Path(path)
@@ -60,4 +68,4 @@ class Bundle:
         if not f.exists():
             return None
         with wave.open(str(f)) as w:
-            return w.readframes(w.getnframes())
+            return _trim(w.readframes(w.getnframes()), w.getframerate())

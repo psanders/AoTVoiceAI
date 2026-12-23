@@ -164,18 +164,16 @@ def make_session(agent: Agent, bundle: Bundle | None, client: anthropic.AsyncAnt
     return Compiled(agent, bundle, client, fallback, today) if bundle else Baseline(agent, client, today)
 
 
-ARGS = argparse.Namespace(agent="examples/dental/agent.yaml", bundle="build/dental", usual=False, no_fallback=False)
-
-
 async def bot(runner_args):
     """One browser call."""
     from pipecat.transports.base_transport import TransportParams
     from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
     from pipecat.workers.runner import WorkerRunner
 
-    agent = load_agent(ARGS.agent)
+    args = runner_args.cli_args
+    agent = load_agent(args.agent)
     async with anthropic.AsyncAnthropic() as client, httpx.AsyncClient() as http:
-        session = make_session(agent, None if ARGS.usual else Bundle(Path(ARGS.bundle)), client, not ARGS.no_fallback)
+        session = make_session(agent, None if args.usual else Bundle(Path(args.bundle)), client, not args.no_fallback)
         transport = SmallWebRTCTransport(
             webrtc_connection=runner_args.webrtc_connection,
             params=TransportParams(audio_in_enabled=True, audio_out_enabled=True),
@@ -199,8 +197,8 @@ def main():
     from pipecat.runner.run import main as serve
 
     p = argparse.ArgumentParser(prog="aot talk")
-    p.add_argument("agent", nargs="?", default=ARGS.agent)
-    p.add_argument("-b", "--bundle", default=ARGS.bundle)
+    p.add_argument("agent", nargs="?", default="examples/dental/agent.yaml")
+    p.add_argument("-b", "--bundle", default="build/dental")
     p.add_argument("--usual", action="store_true", help="talk to the usual pipeline instead: Claude and TTS on every turn")
     p.add_argument("--no-fallback", action="store_true", help="never use the LLM, even when the graph has no answer")
     load_env()
@@ -208,11 +206,4 @@ def main():
 
 
 if __name__ == "__main__":
-    # The runner parses the command line; read our own flags first, because it calls bot() without them.
-    q = argparse.ArgumentParser(add_help=False)
-    q.add_argument("agent", nargs="?", default=ARGS.agent)
-    q.add_argument("-b", "--bundle", default=ARGS.bundle)
-    q.add_argument("--usual", action="store_true")
-    q.add_argument("--no-fallback", action="store_true")
-    q.parse_known_args(namespace=ARGS)
     main()
