@@ -1,0 +1,98 @@
+name: Bright Smile Dental
+speechToText:
+  productRef: stt.deepgram
+  config: { model: flux-general-en, languageCode: en-US }
+textToSpeech:
+  productRef: tts.deepgram
+  config: { voice: aura-2-thalia-en }
+intelligence:
+  productRef: llm.anthropic
+  config:
+    conversationSettings:
+      firstMessage: "Thanks for calling Bright Smile Dental. How can I help you?"
+      goodbyeMessage: "Thanks for calling. Have a great day!"
+      systemPrompt: |
+        You answer the phone for Bright Smile Dental, a small dental clinic.
+        Callers can book a visit, move a visit, cancel a visit, or ask which times are open on a day.
+
+        Be warm and brief. This is a phone call: one or two short sentences, one question at a time.
+
+        Booking: you need the service, the day, the time and the caller's name. Check that the time
+        is open before asking for the name. Repeat the day and time back and get a yes before booking.
+        Moving: find the visit by name first, then get the new day and time, check that it is open,
+        and get a yes before moving it.
+        Canceling: find the visit by name, say which visit it is, and get a yes before canceling.
+        If a time is taken, offer the alternative the calendar gives you.
+
+        Facts:
+        - Open Monday to Friday, nine to five. Closed on weekends. The last visit starts at four thirty.
+        - We book up to one week ahead.
+        - Address: 120 Main Street, second floor, next to the public library. Free parking behind the building.
+        - Prices without insurance: cleaning 90 dollars, checkup 60 dollars, whitening 250 dollars.
+        - We take most major insurance plans. Bring your card to the visit.
+        - A cleaning takes about 45 minutes, a checkup 30 minutes, whitening one hour.
+        - New patients are welcome. Please arrive ten minutes early to fill in a form.
+        - For a dental emergency such as heavy bleeding or a swollen face, tell the caller to go to the
+          nearest emergency room.
+
+        Never give medical advice and never make up facts.
+    languageModel:
+      provider: anthropic
+      model: claude-haiku-5-5
+      tools:
+        - name: check_availability
+          description: Check whether a day and time are open.
+          parameters:
+            type: object
+            properties:
+              day: &day { type: string, enum: [monday, tuesday, wednesday, thursday, friday] }
+              time: &time
+                type: string
+                enum: ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30"]
+            required: [day, time]
+          # What the tool can answer. The compiler needs this: it writes a reply for each outcome
+          # before any call happens.
+          outcomes:
+            open: { description: The time is open. }
+            taken: { description: The time is taken. This is the closest open time., fields: { offer_day: *day, offer_time: *time } }
+            full: { description: Nothing is open that day. }
+          operation: { type: python, target: "clinic:check_availability" }
+        - name: first_opening
+          description: Find the first open time on a day.
+          parameters: { type: object, properties: { day: *day }, required: [day] }
+          outcomes:
+            found: { description: The first open time that day., fields: { first_time: *time } }
+            full: { description: Nothing is open that day. }
+          operation: { type: python, target: "clinic:first_opening" }
+        - name: book_visit
+          description: Book a visit.
+          parameters:
+            type: object
+            properties:
+              service: &service { type: string, enum: [cleaning, checkup, whitening] }
+              day: *day
+              time: *time
+              name: &name { type: string, description: The caller's name. }
+            required: [service, day, time, name]
+          outcomes:
+            booked: { description: The visit is booked. }
+          operation: { type: python, target: "clinic:book_visit" }
+        - name: find_visit
+          description: Find the caller's visit by name.
+          parameters: { type: object, properties: { name: *name }, required: [name] }
+          outcomes:
+            found: { description: The visit that is booked now., fields: { current_service: *service, current_day: *day, current_time: *time } }
+            not_found: { description: There is no visit under that name. }
+          operation: { type: python, target: "clinic:find_visit" }
+        - name: move_visit
+          description: Move the caller's visit to a new day and time.
+          parameters: { type: object, properties: { name: *name, day: *day, time: *time }, required: [name, day, time] }
+          outcomes:
+            moved: { description: The visit was moved. }
+          operation: { type: python, target: "clinic:move_visit" }
+        - name: cancel_visit
+          description: Cancel the caller's visit.
+          parameters: { type: object, properties: { name: *name }, required: [name] }
+          outcomes:
+            canceled: { description: The visit was canceled. }
+          operation: { type: python, target: "clinic:cancel_visit" }

@@ -1,0 +1,63 @@
+# Scripted calls, in the spirit of Autopilot's testCases. Each step runs on the compiled agent with the fallback off.
+# `calls` lists the tool calls that change the calendar; `said` must appear in the reply.
+- ref: book
+  conversation:
+    - { userInput: "Hi, I'd like to book a cleaning", said: "What day" }
+    - { userInput: "Tuesday at ten", said: "name" }
+    - { userInput: "Ana Perez", said: "Tuesday at ten" }
+    - { userInput: "yes please", calls: [[book_visit, { service: cleaning, day: tuesday, time: "10:00", name: Ana Perez }]] }
+    - { userInput: "no that's all, thanks", said: "Have a great day" }
+- ref: book-taken-offer-accepted
+  conversation:
+    - { userInput: "I want a checkup on Friday at nine", said: "ten thirty" }
+    - { userInput: "yeah that works", said: "name" }
+    - { userInput: "My name is Bob Smith" }
+    - { userInput: "yep", calls: [[book_visit, { service: checkup, day: friday, time: "10:30", name: Bob Smith }]] }
+- ref: correct-at-confirm
+  conversation:
+    - { userInput: "I'd like to schedule a teeth whitening for Monday at 2 pm" }
+    - { userInput: "Sam Lee", said: "Monday at two" }
+    - { userInput: "no, make it Thursday", said: "Thursday at two" }
+    - { userInput: "Actually three o'clock is better", said: "Thursday at three" }
+    - { userInput: "yes", calls: [[book_visit, { service: whitening, day: thursday, time: "15:00", name: Sam Lee }]] }
+- ref: move
+  conversation:
+    - { userInput: "I need to move my Thursday cleaning to Friday", said: "name" }
+    - { userInput: "Maria Lopez", said: "Thursday at ten" }
+    - { userInput: "two thirty", said: "Friday at two thirty" }
+    - { userInput: "yep", calls: [[move_visit, { name: Maria Lopez, day: friday, time: "14:30" }]] }
+- ref: cancel-name-first
+  conversation:
+    - { userInput: "Can I cancel my appointment? It's under John Carter", said: "Shall I cancel" }
+    - { userInput: "yes please", said: "canceled", calls: [[cancel_visit, { name: John Carter }]] }
+    - { userInput: "bye", said: "Have a great day" }
+- ref: question-in-the-middle
+  conversation:
+    - { userInput: "I'd like to book a cleaning", said: "What day" }
+    - { userInput: "how much is it?", said: "What day" }
+    - { userInput: "Monday", said: "time" }
+    - { userInput: "do you take insurance?", said: "insurance plans" }
+    - { userInput: "9:30", said: "name" }
+- ref: change-of-mind
+  conversation:
+    - { userInput: "I want a whitening tomorrow at 4", said: "name" }
+    - { userInput: "never mind, forget it", said: "anything else" }
+    - { userInput: "bye", said: "Have a great day" }
+- ref: closed-day
+  conversation:
+    - { userInput: "book a checkup", said: "What day" }
+    - { userInput: "Saturday", said: "Monday to Friday" }
+    - { userInput: "ok Tuesday then", said: "time" }
+    - { userInput: "at seven", said: "nine to four thirty" }
+- ref: openings
+  conversation:
+    - { userInput: "What times do you have on Wednesday?", said: "fully booked" }
+    - { userInput: "ok what about Tuesday", said: "Tuesday is nine" }
+- ref: off-map
+  conversation:
+    - { userInput: "can I bring my parrot?", offMap: true, said: "didn't catch" }
+    - { userInput: "I'd like to book a cleaning", said: "What day" }
+- ref: decline-the-offer
+  conversation:
+    - { userInput: "book a cleaning Friday at nine", said: "ten thirty" }
+    - { userInput: "no", said: "What day" }

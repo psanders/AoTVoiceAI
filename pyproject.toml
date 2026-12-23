@@ -1,0 +1,31 @@
+[project]
+name = "aot-voice"
+version = "0.1.0"
+description = "Ahead-of-Time Voice AI: compile a prompt into a conversation graph and audio clips"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "anthropic",
+  "fastembed",
+  "httpx",
+  "numpy",
+  "pydantic>=2",
+  "pyyaml",
+  "scikit-learn",
+]
+
+[project.optional-dependencies]
+bot = ["pipecat-ai[anthropic,deepgram,runner,silero,webrtc]==1.19.0"]
+dev = ["pytest", "pytest-asyncio"]
+
+[project.scripts]
+aot = "aot.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aot"]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"

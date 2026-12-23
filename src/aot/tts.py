@@ -1,0 +1,40 @@
+"""Deepgram TTS: whole clips at compile time, and a stream for live lines."""
+
+import os
+from collections.abc import AsyncIterator
+
+import httpx
+
+from . import spend
+
+RATE = 24000
+URL = "https://api.deepgram.com/v1/speak"
+
+
+def _req(voice: str) -> dict:
+    return {
+        "params": {"model": voice, "encoding": "linear16", "sample_rate": RATE, "container": "none"},
+        "headers": {"Authorization": f"Token {os.environ['DEEPGRAM_API_KEY']}"},
+    }
+
+
+async def speak(client: httpx.AsyncClient, voice: str, text: str, what: str = "clips") -> bytes:
+    spend.check()
+    for attempt in range(4):
+        r = await client.post(URL, json={"text": text}, timeout=60, **_req(voice))
+        if r.status_code != 429 and r.status_code < 500:
+            break
+        import asyncio
+        await asyncio.sleep(2 ** attempt)
+    r.raise_for_status()
+    spend.tts(what, len(text))
+    return r.content
+
+
+async def stream(client: httpx.AsyncClient, voice: str, text: str, what: str = "live") -> AsyncIterator[bytes]:
+    spend.check()
+    async with client.stream("POST", URL, json={"text": text}, timeout=30, **_req(voice)) as r:
+        r.raise_for_status()
+        spend.tts(what, len(text))
+        async for chunk in r.aiter_bytes(RATE * 2 // 25):  # 40 ms
+            yield chunk
