@@ -47,7 +47,7 @@ class Compiled:
         self.agent, self.bundle = agent, bundle
         self.backend = agent.backend()
         self.today = today or dt.date.today()
-        self.reader = Reader(bundle.graph, bundle.matcher, self.today)
+        self.reader = Reader(bundle.graph, bundle.matcher, self.today, agent.intent_confidence)
         self.rt = Runtime(bundle.graph, self.backend)
         self.llm = LiveLLM(agent, bundle.graph, llm) if fallback and llm else None
         self.router = Router(llm=self.llm is not None)
@@ -58,6 +58,8 @@ class Compiled:
         """How each reply was said so far in this call."""
         self.last: list[Line] = []
         """Our last reply."""
+        self.asked: tuple[str, int] = ("", 0)
+        """The question we are waiting on, and how many times in a row we asked it."""
         self.trace: list[dict] = []
         """Every message between stages, to replay one stage on its own."""
         self.watch: Callable[[dict], None] = lambda m: None
@@ -90,6 +92,9 @@ class Compiled:
         else:
             name = lambda s: s.line + (".again" if s.again else "")
             whole = "+".join(map(name, say))
+            if self.rt.pending.say in say:
+                line = self.rt.pending.say.line
+                self.asked = (line, self.asked[1] + 1 if self.asked[0] == line else 1)
             groups = [(whole, {k: v for s in say for k, v in s.vars.items()})] if whole in self.bundle.graph.replies else [(name(s), s.vars) for s in say]
             texts = [t for key, vars in groups for t in self.bundle.texts(self._way(key), vars)]
         return [self.voice.pick(self.note(Speech(turn=turn, text=t, voice=self.agent.voice))) for t in texts]
@@ -147,7 +152,8 @@ class Compiled:
             return
         st.llm, said = True, False
         waiting = self.rt.pending.say
-        ask = self.note(Ask(today=f"{self.today:%A}", state=self.rt.state(), asking=self.bundle.text(waiting) if waiting else None, talk=self.log))
+        asked = self.asked[1] if self.rt.task and waiting and self.asked[0] == waiting.line else 0
+        ask = self.note(Ask(today=f"{self.today:%A}", state=self.rt.state(), asking=self.bundle.text(waiting) if waiting else None, asked=asked, talk=self.log))
         async for x in self.llm.answer(ask):
             if isinstance(x, Go):
                 back = self.rt.route(self.note(x).topic, x.details, turn.text)
@@ -161,6 +167,8 @@ class Compiled:
                 said = True
                 yield x
         st.llm_usd = self.llm.usd
+        if said and x.endswith("?"):  # it asked in its own words, for a question they heard too often
+            return
         rest = [*([] if said else [Say("common.not_understood")]), *self.rt.resume()]
         if rest:
             yield rest

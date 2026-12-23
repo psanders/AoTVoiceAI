@@ -89,3 +89,29 @@ def test_a_number_is_not_a_name(read):
 def test_a_yes_does_not_hang_up(read):
     assert read("Yep. Tuesday at four. That's right. Hang on, buddy.", CONFIRM).intents == ["affirm"]
     assert "affirm" not in read("No thanks, bye.", CONFIRM).intents
+
+
+SERVICE = CallState(task="book_visit", asked="slot", slot="service")
+
+
+@pytest.mark.parametrize("state, text", [  # from a real call: each was taken for "please repeat"
+    (CallState(task=None, asked="none"), "Oh, yeah. I'm doing a quick test and wanna see how fast you respond."),
+    (SERVICE, "Yeah. Like I said, I'm not sure. Like, what what will be right for me?")])
+def test_a_weak_guess_is_left_to_the_live_llm(read, state, text):
+    assert read(text, state).intents == ["off_map"]
+
+
+@pytest.mark.parametrize("state, text", [(SERVICE, "I'm actually not sure."), (NAME, "First name, Pedro.")])
+def test_nothing_more_is_coming(read, state, text):
+    assert read(text, state).complete
+
+
+def test_a_caller_who_wants_a_repeat_gets_it(read):
+    assert read("Sorry, can you repeat that?", SERVICE).intents == ["repeat"]
+
+
+@pytest.mark.parametrize("text", [  # callers who are done, once answered with "What can I help you with?"
+    "No, that's it, thank you... okay guys, we're going.", "Okay, ten minutes, got it. That's all I needed, thanks!",
+    "I think that's everything for today."])
+def test_a_long_sentence_is_not_a_yes_to_anything_else(read, text):
+    assert "affirm" not in read(text, CallState(task=None, asked="more")).intents

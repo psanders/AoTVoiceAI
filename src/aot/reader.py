@@ -7,7 +7,8 @@ from . import values as V
 from .contracts import CallState, Reading
 from .graph import CONTROLS, OFF_MAP, Graph
 
-SURE = 0.8
+# Acting on these by mistake costs the caller something: a repeated line, a lost booking, the call.
+RISKY = {"repeat", "stop_task", "goodbye", "thanks"}
 # A sentence that ends in one of these is not over.
 HANGING = set("""a an the my your his her their our this and but or so because cause if when that then than with for from to at on in of
 by about around until after before is are was be it's i'm i i'd i'll i've we he she they could would should has had
@@ -16,13 +17,17 @@ need want like get um uh er hmm well maybe just actually also not under""".split
 # "Let me see", "hold on": the caller is thinking.
 STALLING = re.compile(r"\b(let me( see| think| check| look)?|hold on|hang on|(one|just a) (sec|second|moment|minute)|make it)$")
 
+# Not an answer, but nothing more is coming either.
+UNSURE = re.compile(r"\b(not (really |actually |quite )?sure|(don't|do not) (really )?know|no idea|can't decide|up to you|you tell me)$")
+FIRST_NAME = re.compile(r"\bfirst name\b")
+
 # "Hang on, guys, quiet a sec": not for us.
 ASIDE = re.compile(r"\b(hold on|hang on|(one|just a|give me a|gimme a) (sec|second|moment|minute))\b")
 
 
 class Reader:
-    def __init__(self, graph: Graph, matcher, today: dt.date | None = None):
-        self.g, self.matcher = graph, matcher
+    def __init__(self, graph: Graph, matcher, today: dt.date | None = None, sure: float = 0.8):
+        self.g, self.matcher, self.sure = graph, matcher, sure
         self.today = today or dt.date.today()
 
     def read(self, text: str, st: CallState) -> Reading:
@@ -79,14 +84,15 @@ class Reader:
         pieces = [p.strip() for p in re.split(r"[.?!;,]+\s+|[.?!;]+$|\s+(?:and|but|also|then)\s+", text) if p and p.strip()]
         if len(pieces) > 1:
             hits = [m for p in pieces if len(p.split()) > 1 and (m := self.matcher.match(p))[0] != OFF_MAP]
-            sure = [m for m in hits if real(m[0]) and m[1] >= SURE]
+            sure = [m for m in hits if real(m[0]) and m[1] >= self.sure]
             if sure:
-                found = sure + ([whole] if real(whole[0]) and whole[1] >= SURE else [])
+                found = sure + ([whole] if real(whole[0]) and whole[1] >= self.sure else [])
             elif whole[0] == OFF_MAP and hits and not any(real(h[0]) for h in hits):
                 # A piece can't end the call or the task when the whole sentence doesn't say so.
                 found = [h for h in hits if h[0] not in ("goodbye", "stop_task")] or [whole]  # "sounds good, I have to get back to work"
+        found = [(l, p) for l, p in found if l not in RISKY or p >= self.sure] or [(OFF_MAP, 0.0)]
         if ents and len(text.split()) <= 3:  # "a cleaning" names a thing, it doesn't ask about it
-            found = [(l, p) for l, p in found if l not in self.g.answers or p >= SURE]
+            found = [(l, p) for l, p in found if l not in self.g.answers or p >= self.sure]
         labels = list(dict.fromkeys(l for l, p in found if not self._weak_switch(l, p, st)))
         asked = st.asked in ("confirm", "offer", "change", "more")
         if asked and not set(labels) & {"affirm", "deny", "stop_task", "goodbye"}:
@@ -94,13 +100,16 @@ class Reader:
             words = re.findall(r"[\w']+", text)
             for n in (1, 2, 3):
                 l, p = self.matcher.match(" ".join(words[:n]))
-                if len(words) > n and l in ("affirm", "deny") and p >= SURE:
+                if len(words) > n and l in ("affirm", "deny") and p >= self.sure:
                     labels = [l] + [x for x in labels if x not in (OFF_MAP, "inform")]
                     break
+        if st.asked in ("none", "more") and labels and set(labels) <= {"affirm", "inform"} and "affirm" in labels \
+                and len(text.split()) > 3 and not (whole[0] == "affirm" and whole[1] >= self.sure):
+            labels = [OFF_MAP]  # "I think that's everything for today" is no yes to "anything else?"
         if st.asked in ("confirm", "offer") and "goodbye" in labels:
             # "Yep, that's right. Hang on, buddy." is a yes, and hanging up would lose it.
             words = re.findall(r"[\w']+", text)
-            if any((m := self.matcher.match(" ".join(words[:n])))[0] == "affirm" and m[1] >= SURE for n in (1, 2, 3)):
+            if any((m := self.matcher.match(" ".join(words[:n])))[0] == "affirm" and m[1] >= self.sure for n in (1, 2, 3)):
                 labels = ["affirm"]
         if st.task and "affirm" in labels and st.asked in ("confirm", "offer"):
             labels = [l for l in labels if l != st.task]  # "yes, cancel it" is a yes, not a new request
@@ -110,7 +119,7 @@ class Reader:
         if set(labels) & said and "repeat" not in labels:
             # Callers echo what they just heard: "closed weekends, I see. No, that's all."
             rest = [l for l in labels if l not in said] or [
-                l for l, p in map(self.matcher.match, pieces) if p >= SURE and l in ("deny", "goodbye", "affirm", "thanks")]
+                l for l, p in map(self.matcher.match, pieces) if p >= self.sure and l in ("deny", "goodbye", "affirm", "thanks")]
             labels = list(dict.fromkeys(rest)) or labels
         reals = [l for l in labels if real(l)]
         if reals:  # small talk around a real request
@@ -131,10 +140,12 @@ class Reader:
             return False
         if self._aside(text, labels, ents):
             return False
+        if UNSURE.search(" ".join(words)):
+            return True
         if V.spelled(text)[0] or st.wrong and st.asked == "slot":
             return False  # nobody can tell which letter is the last one
         if st.asked == "slot" and (want := V.kind(self.g.slots[st.slot])) in ents:
-            return want != "open" or " " in ents["open"] or bool(st.part)  # a first name alone is often followed by the last
+            return want != "open" or " " in ents["open"] or bool(st.part or FIRST_NAME.search(" ".join(words)))  # a first name alone is often followed by the last
         if st.asked in ("none", "more") and not ents and set(labels) <= {OFF_MAP, "inform", "greet", "affirm", "repeat"} and len(words) < 4:
             return False  # "Hello?" or "Yes." opens a request here, it isn't one
         if text.rstrip().endswith("?"):
@@ -149,4 +160,4 @@ class Reader:
 
     def _weak_switch(self, label: str, prob: float, st: CallState) -> bool:
         """Leaving a task halfway takes more certainty than starting one."""
-        return bool(st.task and label in self.g.tasks and label != st.task and prob < SURE)
+        return bool(st.task and label in self.g.tasks and label != st.task and prob < self.sure)

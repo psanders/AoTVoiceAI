@@ -35,6 +35,7 @@ class Agent(BaseModel):
     voice: str
     model: str
     temperature: float
+    intent_confidence: float
     first_message: str
     goodbye_message: str
     system_prompt: str
@@ -61,7 +62,7 @@ def load_agent(path: str | Path) -> Agent:
         name=d["name"], path=path,
         stt_model=d["speechToText"]["config"]["model"],
         voice=d["textToSpeech"]["config"]["voice"],
-        model=lm["model"], temperature=lm.get("temperature", 0.7),
+        model=lm["model"], temperature=lm.get("temperature", 0.7), intent_confidence=lm.get("intentConfidence", 0.8),
         first_message=conv["firstMessage"], goodbye_message=conv["goodbyeMessage"],
         system_prompt=conv["systemPrompt"], tools=lm["tools"],
     )

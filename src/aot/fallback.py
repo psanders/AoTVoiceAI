@@ -18,9 +18,10 @@ A program is running this call from a script and got stuck on the caller's last 
 
 GO {"topic": "...", "details": {...}}
   when the caller wants something the script covers, or gave a detail it can use. The script takes over.
-SAY <one short spoken sentence>
-  otherwise. Use only facts from above, and if you don't know, say so. Don't ask a question and don't offer to do
-  anything: the program asks its own question right after you. Plain text, numbers as words.
+SAY <one or two short spoken sentences>
+  otherwise. Use only facts from above, and if you don't know, say so. Answer what they really want to know. When they can't
+  decide or ask what is right for them, never just say it is fine: give them something that helps to choose, such as what each
+  option is in a few plain words, or how they differ in price or time. ENDING Plain text, numbers as words.
 
 Topics:
 TOPICS
@@ -30,6 +31,12 @@ Details you may include, only when the caller said them:
 DETAILS
 
 Write nothing before GO or SAY, and nothing after."""
+
+
+TWICE = 2
+NO_QUESTION = "Don't ask a question and don't offer to do\n  anything: the program asks its own question right after you."
+OWN_QUESTION = ("The caller has heard the script's question several times, so it won't\n  be asked again. End with your own short "
+                "question that makes it easy to answer, in other words.")
 
 
 def sentences(buffer: str) -> tuple[list[str], str]:
@@ -61,9 +68,11 @@ class LiveLLM:
         state = {"task": ask.state.task, "known": ask.state.known, "the script was asking": ask.asking}
         talk = "\n".join(f"{who}: {what}" for who, what in ask.talk)
         self.usd, buf, mode = 0.0, "", ""
+        end = OWN_QUESTION if ask.asked >= TWICE else NO_QUESTION
+        keep = lambda s: s and (ask.asked >= TWICE or not s.endswith("?"))  # one question per reply: the recorded one, or this
         async with self.client.messages.stream(
             model=self.model, max_tokens=300, thinking={"type": "disabled"},
-            system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],
+            system=[{"type": "text", "text": self.system.replace("ENDING", end), "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": f"Today is {ask.today}.\nScript state: {json.dumps(state)}\n\nThe call so far:\n{talk}"}],
         ) as s:
             async for chunk in s.text_stream:
@@ -73,11 +82,11 @@ class LiveLLM:
                 if mode == "SAY":
                     ready, buf = sentences(buf)
                     for r in ready:
-                        if not r.endswith("?"):  # a recorded question follows, so its own would be a second one
+                        if keep(r):
                             yield r
             r = await s.get_final_message()
         self.usd = spend.llm("fallback", self.model, r.usage)
-        if mode == "SAY" and buf.strip() and not buf.strip().endswith("?"):
+        if mode == "SAY" and keep(buf.strip()):
             yield buf.strip()
         if mode == "GO" and (go := parse_go(buf)):
             yield go

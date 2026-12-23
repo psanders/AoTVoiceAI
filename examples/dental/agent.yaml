@@ -41,6 +41,8 @@ intelligence:
       model: claude-haiku-5-5
       # How much the agent varies what it says. 0: always its most usual reply. 1: as varied as the model itself.
       temperature: 0.7
+      # How sure the agent must be before it repeats itself, hangs up or drops what it was doing. When it is less sure, the live LLM answers.
+      intentConfidence: 0.8
       tools:
         - name: check_availability
           description: Check whether a day and time are open.

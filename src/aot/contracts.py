@@ -77,6 +77,8 @@ class Ask(Message):
     today: str
     state: CallState
     asking: str | None
+    asked: int = 0
+    """How many times in a row we asked it already."""
     """The question the graph is waiting on."""
     talk: list[tuple[str, str]]
 
