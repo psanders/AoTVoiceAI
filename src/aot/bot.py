@@ -8,12 +8,14 @@ import argparse
 import asyncio
 import datetime as dt
 import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 import anthropic
 import httpx
 from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
+from loguru import logger
 from pipecat.frames.frames import (
     DataFrame,
     EndWorkerFrame,
@@ -41,7 +43,50 @@ from .bundle import Bundle
 from .config import Agent, load_agent, load_env
 from .session import Baseline, Compiled, Line
 
+EARLY = 0.6  # how sure Flux must be that the caller may be done for us to check the words
+SAME_BREATH = 1.0  # seconds: words this soon after our reply starts can't be an answer to it
+GIVE_UP_MS = 2000  # silence after an unfinished sentence, before the agent speaks anyway
 CHUNK = tts.RATE * 2 // 25  # 40 ms
+
+
+class Ears(DeepgramFluxSTTService):
+    """Flux, plus what the agent knows. When Flux thinks the caller may be done and what they said is complete, the turn
+    ends right there. When it isn't complete, the caller has time to finish it."""
+
+    def __init__(self, runtime, **kwargs):
+        super().__init__(**kwargs)
+        self._finished, self._adds_nothing = runtime.finished, runtime.adds_nothing
+        self._answered: tuple[int, str] | None = None  # the turn we ended before Flux did, and its words
+        self._paused = False
+
+    async def _handle_eager_end_of_turn(self, transcript, data):
+        self._paused = True
+        if self._finished(transcript):
+            self._paused = False
+            # Asking Flux to end the turn takes 0.3 s or more, so go ahead and tell it at the same time.
+            self._answered = (data.get("turn_index"), transcript)
+            await self.force_end_turn()
+            await self._handle_end_of_turn(transcript, {**data, "trigger": "manual"})
+
+    async def _handle_turn_info(self, data):
+        if self._answered and data.get("turn_index") == self._answered[0]:
+            if data.get("event") != "EndOfTurn":
+                return
+            words, self._answered = self._answered[1], None
+            more = " ".join((data.get("transcript") or "").split()[len(words.split()):])
+            if not more or self._adds_nothing(more):
+                return
+            await self._handle_start_of_turn(more)  # they kept talking: the first part is answered, so take the rest
+            data = {**data, "transcript": more}
+        event = data.get("event")
+        if event == "Update" and self._paused and data.get("transcript"):
+            # Flux often corrects the last words during the pause, so look again.
+            return await self._handle_eager_end_of_turn(data["transcript"], data)
+        if event != "EagerEndOfTurn":
+            self._paused = False
+        if event == "EndOfTurn" and data.get("trigger") == "timeout":
+            logger.info(f"Waited {GIVE_UP_MS} ms for the rest of: {data.get('transcript')}")
+        await super()._handle_turn_info(data)
 
 
 @dataclass
@@ -56,10 +101,12 @@ class Brain(FrameProcessor):
         super().__init__()
         self.session, self.http = session, http
         self._speaking: asyncio.Task | None = None
+        self._replied_at, self._spoke_at, self._last = 0.0, 0.0, []
 
     async def process_frame(self, frame, direction):
         await super().process_frame(frame, direction)
         if isinstance(frame, InterruptionFrame):
+            self._spoke_at = time.monotonic()
             await self._stop()
             await self.push_frame(frame, direction)
         elif isinstance(frame, GreetFrame):
@@ -86,8 +133,14 @@ class Brain(FrameProcessor):
 
     async def _reply(self, text: str):
         await self.push_frame(TTSStartedFrame())
-        async for line in self.session.reply(text):
-            await self._say(line)
+        if self._last and self._spoke_at - self._replied_at < SAME_BREATH and self.session.rt.adds_nothing(text):
+            for line in self._last:  # they talked over our answer without changing it, so give it again
+                await self._say(line)
+        else:
+            self._replied_at, self._last = time.monotonic(), []
+            async for line in self.session.reply(text):
+                self._last.append(line)
+                await self._say(line)
         await self.push_frame(TTSStoppedFrame())
         if self.session.turns[-1].end:
             await self.push_frame(EndWorkerFrame())
@@ -133,10 +186,13 @@ def _tools(session: Baseline, llm: AnthropicLLMService) -> list[FunctionSchema]:
 
 def build(session: Compiled | Baseline, transport, http: httpx.AsyncClient, observers=(), idle_secs: float = 60) -> PipelineWorker:
     agent, key = session.agent, os.environ["DEEPGRAM_API_KEY"]
-    stt = DeepgramFluxSTTService(api_key=key, settings=DeepgramFluxSTTService.Settings(model=agent.stt_model, eot_threshold=agent.end_of_turn))
+    flux = DeepgramFluxSTTService.Settings(model=agent.stt_model)
     if isinstance(session, Compiled):
+        flux.eager_eot_threshold, flux.eot_threshold, flux.eot_timeout_ms = EARLY, 1.0, GIVE_UP_MS
+        stt = Ears(session.rt, api_key=key, settings=flux)
         context, middle = LLMContext(), [Brain(session, http)]
     else:
+        stt = DeepgramFluxSTTService(api_key=key, settings=flux)
         llm = AnthropicLLMService(
             api_key=os.environ["ANTHROPIC_API_KEY"],
             settings=AnthropicLLMService.Settings(

@@ -25,3 +25,10 @@ Test one claim: most of a phone call can run without an LLM or a TTS API, becaus
 ## Not in the prototype
 
 Knowledge base, transfers, DTMF, idle settings, phone numbers, the JEPA-like first stage.
+
+## When the caller is done
+
+Flux signals early that the caller may be done (`EARLY` in `bot.py`). The runtime then checks the words against what the
+agent just asked (`Runtime.finished`). If they are complete, the agent answers at once. If not, it keeps listening and
+speaks only after two seconds of silence. "Hang on, guys" gets no answer at all. The log has a "Waited" line for every
+sentence that ran into the two seconds.

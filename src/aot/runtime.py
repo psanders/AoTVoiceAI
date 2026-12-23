@@ -9,6 +9,15 @@ from . import values as V
 from .graph import CONTROLS, OFF_MAP, Graph, Step, Task, names_in
 
 SURE = 0.8
+# A sentence that ends in one of these is not over.
+HANGING = set("""a an the my your his her their our this and but or so because cause if when that then than with for from to at on in of
+by about around until after before is are was be it's i'm i i'd i'll i've we he she they could would should has had need want like get um uh er hmm well maybe just actually also not under""".split())
+
+# "Let me see", "hold on": the caller is thinking.
+STALLING = re.compile(r"\b(let me( see| think| check| look)?|hold on|hang on|(one|just a) (sec|second|moment|minute)|make it)$")
+
+# "Hang on, guys, quiet a sec": not for us.
+ASIDE = re.compile(r"\b(hold on|hang on|(one|just a|give me a|gimme a) (sec|second|moment|minute))\b")
 
 
 @dataclass
@@ -101,7 +110,8 @@ class Runtime:
             if sure:
                 found = sure + ([whole] if real(whole[0]) and whole[1] >= SURE else [])
             elif whole[0] == OFF_MAP and hits and not any(real(h[0]) for h in hits):
-                found = hits  # "sounds good, I have to get back to work"
+                # A piece can't end the call or the task when the whole sentence doesn't say so.
+                found = [h for h in hits if h[0] not in ("goodbye", "stop_task")] or [whole]  # "sounds good, I have to get back to work"
         if ents and len(text.split()) <= 3:  # "a cleaning" names a thing, it doesn't ask about it
             found = [(l, p) for l, p in found if l not in self.g.answers or p >= SURE]
         labels = list(dict.fromkeys(l for l, p in found if not self._weak_switch(l, p)))
@@ -134,6 +144,35 @@ class Runtime:
             labels = [l for l in labels if l not in (OFF_MAP, "greet", "thanks")]
         return labels or ([] if ents else [OFF_MAP]), ents
 
+    def finished(self, text: str) -> bool:
+        """Whether the caller has said something complete, given what we just asked. Changes nothing."""
+        words = re.findall(r"[\w']+", text.lower().replace("’", "'"))
+        if not words or words[-1] in HANGING and not text.rstrip().endswith("is?") or text.rstrip().endswith((",", "...", "…", "-", "—")):
+            return False
+        if STALLING.search(" ".join(words)):
+            return False
+        labels, ents = self.understand(text)
+        if self._aside(text, labels, ents):
+            return False
+        if self.pending.kind == "slot" and (want := V.kind(self.g.slots[self.pending.slot])) in ents:
+            return want != "open" or " " in ents["open"]  # a first name alone is often followed by the last
+        if self.pending.kind in ("none", "more") and not ents and set(labels) <= {OFF_MAP, "inform", "greet", "affirm", "repeat"} and len(words) < 4:
+            return False  # "Hello?" or "Yes." opens a request here, it isn't one
+        if text.rstrip().endswith("?"):
+            return True
+        if self.pending.kind == "slot":  # not the answer, so only a clear request of another kind counts
+            return bool(set(labels) - {OFF_MAP, "inform", "affirm", "greet", self.task.name if self.task else ""})
+        return bool(ents or set(labels) - {OFF_MAP, "inform", "greet"}) or len(words) > 4
+
+    def _aside(self, text: str, labels: list[str], ents: dict[str, str]) -> bool:
+        asks = any(l in self.g.tasks or l in self.g.answers for l in labels)
+        return bool(ASIDE.search(text.lower())) and not ents and not asks
+
+    def adds_nothing(self, text: str) -> bool:
+        """Whether these words only round off what the caller just said: "yes" ... "please do"."""
+        labels, ents = self.understand(text)
+        return not ents and len(text.split()) <= 6 and set(labels) <= {OFF_MAP, "inform", "affirm", "thanks", "greet"}
+
     def _weak_switch(self, label: str, prob: float) -> bool:
         """Leaving a task halfway takes more certainty than starting one."""
         return bool(self.task and label in self.g.tasks and label != self.task.name and prob < SURE)
@@ -144,6 +183,9 @@ class Runtime:
         start = time.perf_counter()
         labels, ents = self.understand(text)
         out = Turn(heard=text, intents=labels, slots=dict(ents))
+        if self._aside(text, labels, ents):
+            out.ms = (time.perf_counter() - start) * 1000
+            return out  # stay quiet, they'll be back
         self._decide(out, labels, ents)
         # Saying the same thing over and over means we are not getting it.
         self.loops = self.loops + 1 if out.say and out.say == self.last and "repeat" not in labels else 0
@@ -207,6 +249,9 @@ class Runtime:
             self._reset()
             out.say.append(Say("common.stopped"))
             return self._more(out)
+        if has("deny") and not has("goodbye") and not has("thanks") and p.kind in ("more", "none") and len(out.heard.split()) > 8:
+            out.off_map = True  # "no, I was asking about parking": don't hang up on them
+            return
         if has("goodbye") or (p.kind in ("more", "none") and has("deny")) or (p.kind == "more" and has("thanks") and not answers):
             out.say.append(Say("goodbye"))
             out.end = True
