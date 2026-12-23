@@ -32,6 +32,7 @@ class Agent(BaseModel):
     name: str
     path: Path
     stt_model: str
+    end_of_turn: float | None = None
     voice: str
     model: str
     first_message: str
@@ -59,6 +60,7 @@ def load_agent(path: str | Path) -> Agent:
     return Agent(
         name=d["name"], path=path,
         stt_model=d["speechToText"]["config"]["model"],
+        end_of_turn=d["speechToText"]["config"].get("endOfTurn"),
         voice=d["textToSpeech"]["config"]["voice"],
         model=lm["model"],
         first_message=conv["firstMessage"], goodbye_message=conv["goodbyeMessage"],

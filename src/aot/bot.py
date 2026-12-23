@@ -133,7 +133,7 @@ def _tools(session: Baseline, llm: AnthropicLLMService) -> list[FunctionSchema]:
 
 def build(session: Compiled | Baseline, transport, http: httpx.AsyncClient, observers=(), idle_secs: float = 60) -> PipelineWorker:
     agent, key = session.agent, os.environ["DEEPGRAM_API_KEY"]
-    stt = DeepgramFluxSTTService(api_key=key, settings=DeepgramFluxSTTService.Settings(model=agent.stt_model))
+    stt = DeepgramFluxSTTService(api_key=key, settings=DeepgramFluxSTTService.Settings(model=agent.stt_model, eot_threshold=agent.end_of_turn))
     if isinstance(session, Compiled):
         context, middle = LLMContext(), [Brain(session, http)]
     else:
