@@ -112,7 +112,8 @@ async def phrasings(client, agent: Agent, g: Graph, per: int) -> dict[str, list[
     system = (
         "You write training sentences for the intent matcher of a phone agent. Write what real callers say, as a speech "
         "recognizer would write it down: different ages and moods, fragments, fillers, indirect requests, long rambling "
-        "ones and very short ones. Vary the words, not only the details. Every sentence must clearly belong to its intent "
+        "ones and very short ones. Vary the words, not only the details. In about a third, wrap the point in something else, as "
+        "people do: a reason, an aside, a word to someone in the room, a false start. Every sentence must clearly belong to its intent "
         "and to no other intent in the list.")
     intents = {**g.intents(), OFF_MAP: (
         "anything the agent can't handle with the intents above: related questions the prompt has no answer for, requests "
@@ -167,7 +168,7 @@ def train(examples: dict[str, list[str]], out: Path) -> Matcher:
     return m
 
 
-async def compile_agent(agent: Agent, out: Path, limit: int = CLIP_LIMIT, per: int = 40, reuse: bool = False,
+async def compile_agent(agent: Agent, out: Path, limit: int = CLIP_LIMIT, per: int = 60, reuse: bool = False,
                         log: Callable = print) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     t0, before = time.time(), spend.total()

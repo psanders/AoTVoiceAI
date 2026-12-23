@@ -49,13 +49,14 @@ def _dropped(before: str) -> bool:
     return bool(re.search(r"\b(not|instead of|rather than|n't do|can't (make|do)( it)?)( (on|a|an|the|at|my))?\s*$", before))
 
 
-def find_weekdays(t: str, today: dt.date) -> list[tuple[int, str]]:
+def find_weekdays(t: str, today: dt.date, nouns: str = "") -> list[tuple[int, str]]:
     """Every day mentioned, with its position. Days the caller only uses to name an existing visit are skipped."""
     out = []
+    nouns = "visit|appointment|booking|one" + ("|" + nouns if nouns else "")
     for m in re.finditer(r"\b(" + "|".join(WEEKDAYS) + r")s?\b", t):
         before, after = t[: m.start()], t[m.end():]
-        if _dropped(before) or re.search(r"(\bfrom|\bmy|\bmy (\w+ ){1,3}(on|for|is|is on)|\bthe one on)\s*$", before) or re.match(
-            r"('s)?\s+(visit|appointment|cleaning|checkup|one|booking)\b", after) and re.search(r"\b(my|the)\s*$", before):
+        if _dropped(before) or re.search(r"(\bfrom|\bmy|\bmy (\w+ )?(" + nouns + r") (on|for|is|is on)|\bthe one on)\s*$", before) or re.match(
+            r"('s)?\s+(" + nouns + r")\b", after) and re.search(r"\b(my|the)\s*$", before):
             continue
         out.append((m.start(), m.group(1)))
     for pat, delta in ((r"\bday after tomorrow\b", 2), (r"(?<!after )\btomorrow\b", 1), (r"\btoday\b", 0)):
@@ -69,8 +70,8 @@ def find_weekdays(t: str, today: dt.date) -> list[tuple[int, str]]:
     return sorted(out)
 
 
-def parse_weekday(t: str, values: list[str], today: dt.date) -> str | None:
-    days = find_weekdays(t, today)
+def parse_weekday(t: str, values: list[str], today: dt.date, nouns: str = "") -> str | None:
+    days = find_weekdays(t, today, nouns)
     if not days:
         return None
     # "Thursday, no, Friday" and "from Thursday to Friday": the last one wins.
@@ -102,7 +103,7 @@ def parse_time(t: str, values: list[str], expecting: bool = False) -> str | None
             continue
         lead, h, m1, m2, clock, half = m.groups()
         after = t[m.end():]
-        if _dropped(t[: m.start()]) or re.search(r"\b(until|till|til|by|before|class|work|school|meeting)( \w+)?\s*$", t[: m.start(2)]):
+        if _dropped(t[: m.start()]) or re.search(r"\b(until|till|til|by|before|(class|work|school|meeting)( is)? at)\s*$", t[: m.start(2)]):
             continue  # about the caller's day, not the visit
         if re.match(r"\s*(dollars|minutes|hours|days|people|kids|visits|appointments|weeks|of|st|nd|rd|th|year)\b", after):
             continue
@@ -149,7 +150,7 @@ well so actually want need have like about what when where how who why which one
 free available all done set it's that's i'm i've i'd i'll what's he she they with for under from of same again dear honey pardon what
 never mind nothing whatever anything something put name spelled capital goodbye bye wait hold hang let's can't don't won't maybe
 still already again right great perfect problem emergency really very pretty bit quick late early now then tomorrow today morning
-afternoon noon""".split()) | set(WEEKDAYS)
+afternoon noon should did has had been be if because cause does going gonna""".split()) | set(WEEKDAYS)
 
 
 def _name_words(s: str) -> list[str]:

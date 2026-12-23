@@ -25,11 +25,11 @@ def test_time(text, expecting, want):
 @pytest.mark.parametrize("text,want", [
     ("Friday please", "friday"), ("tomorrow", "thursday"), ("day after tomorrow", "friday"), ("Saturday", V.INVALID),
     ("move my Thursday visit to Friday", "friday"), ("move my Thursday visit", None), ("from monday to tuesday", "tuesday"),
-    ("my cleaning on Thursday", None), ("Tuesday instead of Monday", "tuesday"),
+    ("my cleaning on Thursday", None), ("a cleaning for my son Tyler on Thursday", "thursday"), ("Tuesday instead of Monday", "tuesday"),
     ("Thursday, no, Friday", "friday"), ("the 25th", "friday"), ("the first one", None), ("hello", None), ("not Monday", None),
 ])
 def test_day(text, want):
-    assert V.parse_weekday(V.normalize(text), D, WED) == want
+    assert V.parse_weekday(V.normalize(text), D, WED, "cleaning|checkup") == want
 
 
 @pytest.mark.parametrize("text,expecting,want", [

@@ -78,7 +78,7 @@ class Runtime:
             expecting = "time"
         out: dict[str, str] = {}
         schemas = {V.kind(s): s for s in self.g.slots.values()}
-        if "weekday" in schemas and (d := V.parse_weekday(t, schemas["weekday"]["enum"], self.today)):
+        if "weekday" in schemas and (d := V.parse_weekday(t, schemas["weekday"]["enum"], self.today, "|".join(map(re.escape, self.g.synonyms)))):
             out["weekday"] = d
         if "time" in schemas and (h := V.parse_time(t, schemas["time"]["enum"], expecting == "time")):
             out["time"] = h
@@ -101,6 +101,8 @@ class Runtime:
                 found = sure + ([whole] if real(whole[0]) and whole[1] >= SURE else [])
             elif whole[0] == OFF_MAP and hits and not any(real(h[0]) for h in hits):
                 found = hits  # "sounds good, I have to get back to work"
+        if ents and len(text.split()) <= 3:  # "a cleaning" names a thing, it doesn't ask about it
+            found = [(l, p) for l, p in found if l not in self.g.answers or p >= SURE]
         labels = list(dict.fromkeys(l for l, p in found if not self._weak_switch(l, p)))
         asked = self.pending.kind in ("confirm", "offer", "change", "more")
         if asked and not set(labels) & {"affirm", "deny", "stop_task", "goodbye"}:
@@ -170,6 +172,8 @@ class Runtime:
                 self._start(tasks[0])
             self._fill(ents, out)
             return self._run(out)
+        if self.pending.kind == "slot" and self.pending.slot in self.slots:
+            self.slots.pop(self.pending.slot)
         p = self.pending
         if self.task and has("stop_task"):
             self._reset()
@@ -254,8 +258,9 @@ class Runtime:
                     out.say.append(Say(f"{self.task.name}.{i}.invalid"))
                     used = True
                 continue
-            self.slots[slot] = value
-            used = True
+            if self.slots.get(slot) != value:  # saying it again changes nothing
+                self.slots[slot] = value
+                used = True
         return used
 
     def _known(self) -> dict[str, str]:
