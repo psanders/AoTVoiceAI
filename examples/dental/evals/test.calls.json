@@ -1,0 +1,218 @@
+[
+ {
+  "caller": "A nurse between shifts who talks fast and wants to get off the phone quickly.",
+  "goal": "Book a cleaning on Tuesday at 09:00 under the name Dana Whitfield.",
+  "action": "book",
+  "name": "Dana Whitfield",
+  "service": "cleaning",
+  "day": "tuesday",
+  "time": "09:00"
+ },
+ {
+  "caller": "A non-native speaker who uses short, simple sentences and sometimes asks the agent to repeat.",
+  "goal": "Book a checkup on Thursday at 14:00 under the name Andrei Popescu.",
+  "action": "book",
+  "name": "Andrei Popescu",
+  "service": "checkup",
+  "day": "thursday",
+  "time": "14:00"
+ },
+ {
+  "caller": "A nervous patient who hesitates, apologizes often and needs a little reassurance.",
+  "goal": "Book a checkup on Friday at 11:00 under the name Kevin Marsh, and ask whether the clinic offers sedation; if the agent does not know, book anyway.",
+  "action": "book",
+  "name": "Kevin Marsh",
+  "service": "checkup",
+  "day": "friday",
+  "time": "11:00"
+ },
+ {
+  "caller": "A chatty shop owner who tells little stories about the store before getting to the point.",
+  "goal": "Book a whitening on Tuesday at 10:00 under the name Rosa Bennett, after asking what it costs and agreeing that the price is fine.",
+  "action": "book",
+  "name": "Rosa Bennett",
+  "service": "whitening",
+  "day": "tuesday",
+  "time": "10:00"
+ },
+ {
+  "caller": "A very direct man who answers in as few words as possible.",
+  "goal": "Book a cleaning on Thursday at 15:00 under the name Mark Dalton.",
+  "action": "book",
+  "name": "Mark Dalton",
+  "service": "cleaning",
+  "day": "thursday",
+  "time": "15:00"
+ },
+ {
+  "caller": "A nurse coming off a night shift, tired but polite.",
+  "goal": "Book a cleaning on Wednesday morning under the name Priya Raman; on hearing Wednesday is full, take Thursday at 13:00 instead.",
+  "action": "book",
+  "name": "Priya Raman",
+  "service": "cleaning",
+  "day": "thursday",
+  "time": "13:00"
+ },
+ {
+  "caller": "A non-native speaker who is careful with numbers and double-checks the day and time.",
+  "goal": "Book a checkup on Friday at 09:00 under the name Mei Lin; if that is taken, accept the alternative time the agent offers on Friday.",
+  "action": "book",
+  "name": "Mei Lin",
+  "service": "checkup",
+  "day": "friday",
+  "time": ""
+ },
+ {
+  "caller": "A chatty shop owner who keeps getting distracted by customers.",
+  "goal": "Book a cleaning under the name Frank Osei, first asking for Tuesday at 11:00, then changing their mind before confirming and booking Friday at 13:30 instead.",
+  "action": "book",
+  "name": "Frank Osei",
+  "service": "cleaning",
+  "day": "friday",
+  "time": "13:30"
+ },
+ {
+  "caller": "A nervous first-time patient who speaks softly and asks what to expect on arrival.",
+  "goal": "Book a checkup on Tuesday at 15:30 under the name Hannah Cole, and ask whether new patients are welcome and if they need to arrive early.",
+  "action": "book",
+  "name": "Hannah Cole",
+  "service": "checkup",
+  "day": "tuesday",
+  "time": "15:30"
+ },
+ {
+  "caller": "A very direct woman who states everything at once.",
+  "goal": "Book a whitening on Thursday at 10:00 under the name Olivia Grant; if that is taken, accept the alternative the agent offers.",
+  "action": "book",
+  "name": "Olivia Grant",
+  "service": "whitening",
+  "day": "",
+  "time": ""
+ },
+ {
+  "caller": "A non-native speaker who is friendly and mixes up words for services at first.",
+  "goal": "Book a cleaning, meaning having the teeth cleaned and not whitened, on Friday at 15:00 under the name Carlos Mendes.",
+  "action": "book",
+  "name": "Carlos Mendes",
+  "service": "cleaning",
+  "day": "friday",
+  "time": "15:00"
+ },
+ {
+  "caller": "A nurse on a short break who is brisk and practical.",
+  "goal": "Book a checkup on Thursday at 16:30 under the name Jasmine Reed, and ask where to park.",
+  "action": "book",
+  "name": "Jasmine Reed",
+  "service": "checkup",
+  "day": "thursday",
+  "time": "16:30"
+ },
+ {
+  "caller": "Maria Lopez, a nurse whose shift schedule just changed, speaking quickly.",
+  "goal": "Move her Thursday 10:00 cleaning to Friday at 14:00.",
+  "action": "move",
+  "name": "Maria Lopez",
+  "service": "cleaning",
+  "day": "friday",
+  "time": "14:00"
+ },
+ {
+  "caller": "John Carter, a chatty shop owner who explains that a delivery is coming.",
+  "goal": "Move his Tuesday 14:00 checkup to Wednesday; on hearing Wednesday is full, move it to Thursday at 11:30.",
+  "action": "move",
+  "name": "John Carter",
+  "service": "checkup",
+  "day": "thursday",
+  "time": "11:30"
+ },
+ {
+  "caller": "Emily Stone, a nervous patient who first says she wants to cancel.",
+  "goal": "Start by asking to cancel her Monday whitening, then decide before confirming to move it to Tuesday at 13:00 instead.",
+  "action": "move",
+  "name": "Emily Stone",
+  "service": "whitening",
+  "day": "tuesday",
+  "time": "13:00"
+ },
+ {
+  "caller": "John Carter, a non-native speaker who speaks slowly and politely.",
+  "goal": "Move his Tuesday checkup to Friday at 09:30; if that is taken, accept the alternative time the agent offers on Friday.",
+  "action": "move",
+  "name": "John Carter",
+  "service": "checkup",
+  "day": "friday",
+  "time": ""
+ },
+ {
+  "caller": "Maria Lopez, very direct and in a hurry.",
+  "goal": "Cancel her cleaning on Thursday at 10:00 and decline booking a new one.",
+  "action": "cancel",
+  "name": "Maria Lopez",
+  "service": "cleaning",
+  "day": "thursday",
+  "time": "10:00"
+ },
+ {
+  "caller": "John Carter, a nervous patient who sounds guilty about canceling.",
+  "goal": "Cancel his checkup on Tuesday at 14:00, saying he will call back another time.",
+  "action": "cancel",
+  "name": "John Carter",
+  "service": "checkup",
+  "day": "tuesday",
+  "time": "14:00"
+ },
+ {
+  "caller": "Emily Stone, a chatty shop owner who talks about a busy sale week.",
+  "goal": "Cancel her whitening on Monday at 11:30, and also ask how much a cleaning costs without booking one.",
+  "action": "cancel",
+  "name": "Emily Stone",
+  "service": "whitening",
+  "day": "monday",
+  "time": "11:30"
+ },
+ {
+  "caller": "Maria Lopez, a non-native speaker who uses simple words like 'stop my visit'.",
+  "goal": "Cancel her Thursday cleaning and ask whether there is any cancellation fee, accepting it if the agent does not know.",
+  "action": "cancel",
+  "name": "Maria Lopez",
+  "service": "cleaning",
+  "day": "thursday",
+  "time": "10:00"
+ },
+ {
+  "caller": "A nurse between shifts who wants facts only.",
+  "goal": "Ask which times are open on Friday, without booking anything.",
+  "action": "none",
+  "name": "",
+  "service": "",
+  "day": "",
+  "time": ""
+ },
+ {
+  "caller": "A nervous caller with a sore tooth who worries out loud.",
+  "goal": "Ask what painkiller to take and whether the tooth sounds infected, then say they will call back later without booking.",
+  "action": "none",
+  "name": "",
+  "service": "",
+  "day": "",
+  "time": ""
+ },
+ {
+  "caller": "A chatty shop owner who is comparing clinics for the family.",
+  "goal": "Ask for the address, the price of a checkup and whether the clinic does braces for children, without booking anything.",
+  "action": "none",
+  "name": "",
+  "service": "",
+  "day": "",
+  "time": ""
+ },
+ {
+  "caller": "A very direct caller who wants a weekend visit.",
+  "goal": "Ask for a cleaning on Saturday, and on hearing the clinic is closed on weekends, decline any other day and end the call.",
+  "action": "none",
+  "name": "",
+  "service": "",
+  "day": "",
+  "time": ""
+ }
+]

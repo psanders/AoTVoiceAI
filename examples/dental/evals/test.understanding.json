@@ -1,0 +1,1925 @@
+[
+ {
+  "context": "start",
+  "text": "hi i need to book a cleaning",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "cleaning",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "yeah hi can i get a checkup tomorrow at nine i'm between shifts",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [],
+  "weekday": "tuesday",
+  "time": "09:00",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "cancel my appointment",
+  "intents": [
+   "cancel_visit"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "hello",
+  "intents": [
+   "greet"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "hello i want make appointment for clean my teeth",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "cleaning",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "um hi so i'm a little nervous it's been a really long time but i think i need a checkup",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "what times do you have open on thursday",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [],
+  "weekday": "thursday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "when's your first opening",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "i need to move my visit to friday this is karen lopez",
+  "intents": [
+   "move_visit"
+  ],
+  "also_ok": [],
+  "weekday": "friday",
+  "time": "",
+  "choice": "",
+  "name": "karen lopez"
+ },
+ {
+  "context": "start",
+  "text": "hey there it's tony from the flower shop down the street how's your monday going",
+  "intents": [
+   "greet"
+  ],
+  "also_ok": [
+   "off_map"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "tony"
+ },
+ {
+  "context": "start",
+  "text": "how much is whitening",
+  "intents": [
+   "price_whitening"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "do you take delta dental",
+  "intents": [
+   "insurance"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "my tooth is really killing me what can i take for it",
+  "intents": [
+   "medical_advice"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "my son fell and his mouth won't stop bleeding what do i do",
+  "intents": [
+   "emergency"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "are you open saturdays",
+  "intents": [
+   "weekends"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "what time do you close today",
+  "intents": [
+   "hours"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "whats the latest appointment you have i don't get off till four",
+  "intents": [
+   "last_visit"
+  ],
+  "also_ok": [
+   "find_opening"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "where are you located and is there parking",
+  "intents": [
+   "address",
+   "parking"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "are you taking new patients",
+  "intents": [
+   "new_patients"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "i never come to your clinic before it is possible i come",
+  "intents": [
+   "new_patients"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "book me wednesday two pm cleaning name is mark chen",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [],
+  "weekday": "wednesday",
+  "time": "14:00",
+  "choice": "cleaning",
+  "name": "mark chen"
+ },
+ {
+  "context": "start",
+  "text": "i'd like to get my teeth whitened how much is that and how long does it take",
+  "intents": [
+   "book_visit",
+   "price_whitening",
+   "duration_whitening"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "whitening",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "something came up and i can't make it",
+  "intents": [
+   "cancel_visit"
+  ],
+  "also_ok": [
+   "move_visit"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "can we push my cleaning to later in the week",
+  "intents": [
+   "move_visit"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "cleaning",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "is there anything free friday afternoon",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [],
+  "weekday": "friday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "what kind of treatments do you guys do",
+  "intents": [
+   "services"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "can you tell me your prices i don't have insurance",
+  "intents": [
+   "prices"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "do you do root canals",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [
+   "services"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "how far in advance can i schedule",
+  "intents": [
+   "booking_window"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "sorry what did you say you cut out",
+  "intents": [
+   "repeat"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "can i speak to doctor patel",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "i think i got a bill that's wrong",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "my face is all swollen up on one side since last night",
+  "intents": [
+   "emergency"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "does a cleaning hurt i'm kind of scared",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [
+   "medical_advice"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "how long is a cleaning i only have an hour on my break",
+  "intents": [
+   "duration_cleaning"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "checkup",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "book_visit"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "this is priya shah i'm calling about my appointment",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "off_map"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "priya shah"
+ },
+ {
+  "context": "start",
+  "text": "what should i bring with me and do i need to come early",
+  "intents": [
+   "what_to_bring",
+   "arrive_early"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "how much for a checkup and are you open friday",
+  "intents": [
+   "price_checkup",
+   "hours"
+  ],
+  "also_ok": [
+   "find_opening"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "i need to change the time of my appointment to ten thirty",
+  "intents": [
+   "move_visit"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "10:30",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "please cancel the checkup for james okafor",
+  "intents": [
+   "cancel_visit"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "checkup",
+  "name": "james okafor"
+ },
+ {
+  "context": "start",
+  "text": "anything today i have a window at three",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [
+   "book_visit"
+  ],
+  "weekday": "monday",
+  "time": "15:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "oh hi um can i ask you something first",
+  "intents": [
+   "greet"
+  ],
+  "also_ok": [
+   "off_map"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "man this weather huh my awning nearly blew off this morning",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "how much is cleaning please and you take insurance",
+  "intents": [
+   "price_cleaning",
+   "insurance"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "i want to come in next monday if that's possible",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [
+   "find_opening"
+  ],
+  "weekday": "monday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "actually never mind i'll call back later bye",
+  "intents": [
+   "goodbye"
+  ],
+  "also_ok": [
+   "stop_task"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "is this bright smile dental",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [
+   "greet"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "do you have gas or something for people who get really anxious",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "start",
+  "text": "need a cleaning thursday at four thirty",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [],
+  "weekday": "thursday",
+  "time": "16:30",
+  "choice": "cleaning",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "thursday",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "thursday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "tomorrow at nine if you have it i just got off a night shift",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "tuesday",
+  "time": "09:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "um for me is good the wednesday",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "wednesday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "what times do you have open on friday",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [
+   "inform"
+  ],
+  "weekday": "friday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "whatever's first when's your first opening",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "oh gosh um does the cleaning hurt i haven't been in years",
+  "intents": [
+   "medical_advice"
+  ],
+  "also_ok": [
+   "off_map"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "are you open saturdays cause i've got the shop all week",
+  "intents": [
+   "weekends"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "monday today any chance around two thirty",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "find_opening"
+  ],
+  "weekday": "monday",
+  "time": "14:30",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "actually can you make that a checkup not a cleaning",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "deny"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "tuesday and how much is the cleaning",
+  "intents": [
+   "inform",
+   "price_cleaning"
+  ],
+  "also_ok": [],
+  "weekday": "tuesday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "how far out can i book",
+  "intents": [
+   "booking_window"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "sorry what did you say you're breaking up",
+  "intents": [
+   "repeat"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "you know what never mind i'll call back after i check my calendar",
+  "intents": [
+   "stop_task"
+  ],
+  "also_ok": [
+   "goodbye"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "friday at four this is dana brooks by the way",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "friday",
+  "time": "16:00",
+  "choice": "",
+  "name": "dana brooks"
+ },
+ {
+  "context": "ask_day",
+  "text": "do you take delta dental before i pick a day",
+  "intents": [
+   "insurance"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "wednesday i think how long does it take i'm on my lunch break",
+  "intents": [
+   "inform",
+   "duration_cleaning"
+  ],
+  "also_ok": [],
+  "weekday": "wednesday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "business has been crazy with the holiday sale you wouldn't believe it anyway thursday morning",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "thursday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "i am new patient is it okay i come",
+  "intents": [
+   "new_patients"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "wait i already have a visit on friday i need to move it not book a new one",
+  "intents": [
+   "move_visit"
+  ],
+  "also_ok": [
+   "deny"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_day",
+  "text": "where are you guys located again and is there parking",
+  "intents": [
+   "address",
+   "parking"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "two thirty",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "14:30",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "um could i do like ten in the morning if thats okay",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "10:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "what times do you have open",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "i get off shift at three so maybe three thirty",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "15:30",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "whats the latest i can come in",
+  "intents": [
+   "last_visit"
+  ],
+  "also_ok": [
+   "find_opening"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "actually no not tuesday make it thursday at eleven",
+  "intents": [
+   "deny",
+   "inform"
+  ],
+  "also_ok": [
+   "inform"
+  ],
+  "weekday": "thursday",
+  "time": "11:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "for me is good the morning nine oclock",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "09:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "how long does the cleaning take because i have to get back to my shop",
+  "intents": [
+   "duration_cleaning"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "cleaning",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "noon and how much is that going to run me",
+  "intents": [
+   "inform",
+   "price_cleaning"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "12:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "sorry what did you say",
+  "intents": [
+   "repeat"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "oh gosh is it going to hurt ive been really nervous about this",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [
+   "medical_advice"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "first thing you have",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [
+   "inform"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "quarter past four its maria lopez by the way",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "16:15",
+  "choice": "",
+  "name": "maria lopez"
+ },
+ {
+  "context": "ask_time",
+  "text": "you know what forget it ill call back another time",
+  "intents": [
+   "stop_task"
+  ],
+  "also_ok": [
+   "goodbye"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "can you do one oclock and do you take my insurance",
+  "intents": [
+   "inform",
+   "insurance"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "13:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "wait i want a checkup not a cleaning",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "deny"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "my lunch break is crazy today anyway lets say twelve thirty",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "12:30",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "is there parking over there",
+  "intents": [
+   "parking"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "do you have anything in the afternoon",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_time",
+  "text": "can i come at six after work",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "hours"
+  ],
+  "weekday": "",
+  "time": "18:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "maria gonzalez",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "maria gonzalez"
+ },
+ {
+  "context": "ask_name",
+  "text": "put it under dave",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "dave"
+ },
+ {
+  "context": "ask_name",
+  "text": "um it's it's jennifer walsh sorry i'm a little nervous",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "jennifer walsh"
+ },
+ {
+  "context": "ask_name",
+  "text": "my name is nguyen thi lan",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "nguyen thi lan"
+ },
+ {
+  "context": "ask_name",
+  "text": "oh it's bob kowalski you know from the hardware shop down the street",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "bob kowalski"
+ },
+ {
+  "context": "ask_name",
+  "text": "actually can we do wednesday instead i just remembered i'm on shift tuesday",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "deny"
+  ],
+  "weekday": "wednesday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "sorry what did you say",
+  "intents": [
+   "repeat"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "priya shah and how much is that going to cost me",
+  "intents": [
+   "inform",
+   "price_cleaning"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "priya shah"
+ },
+ {
+  "context": "ask_name",
+  "text": "wait how long does it take i only have my lunch break",
+  "intents": [
+   "duration_cleaning"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "no not ten i said ten thirty",
+  "intents": [
+   "deny",
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "10:30",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "never mind forget it i'll call back later",
+  "intents": [
+   "stop_task"
+  ],
+  "also_ok": [
+   "goodbye"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "is it going to hurt i'm really scared of the dentist",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [
+   "medical_advice"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "i am new patient this is okay",
+  "intents": [
+   "new_patients"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "ahmed hassan h a s s a n",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "ahmed hassan"
+ },
+ {
+  "context": "ask_name",
+  "text": "do you take delta dental",
+  "intents": [
+   "insurance"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "actually make it a checkup not a cleaning",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "deny"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "ask_name",
+  "text": "it's for my son actually his name is leo martin",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "leo martin"
+ },
+ {
+  "context": "ask_name",
+  "text": "carter and where do i park",
+  "intents": [
+   "inform",
+   "parking"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "carter"
+ },
+ {
+  "context": "ask_name",
+  "text": "hang on did you catch the game last night ha anyway it's tony russo",
+  "intents": [
+   "inform",
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "tony russo"
+ },
+ {
+  "context": "ask_name",
+  "text": "why do you need my name",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "yes please",
+  "intents": [
+   "affirm"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "yep book it",
+  "intents": [
+   "affirm"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "yes tuesday at ten is good for me",
+  "intents": [
+   "affirm"
+  ],
+  "also_ok": [
+   "inform"
+  ],
+  "weekday": "tuesday",
+  "time": "10:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "um yes i think so yes",
+  "intents": [
+   "affirm"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "no make it eleven",
+  "intents": [
+   "deny",
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "11:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "actually could we do wednesday instead my shift just changed",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "deny"
+  ],
+  "weekday": "wednesday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "sorry can you say that again it's really loud here",
+  "intents": [
+   "repeat"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "yes and how much is it for the cleaning",
+  "intents": [
+   "affirm",
+   "price_cleaning"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "cleaning",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "before i say yes how long it takes",
+  "intents": [
+   "durations"
+  ],
+  "also_ok": [
+   "duration_cleaning"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "oh wait my name is anna with two n's anna perez",
+  "intents": [
+   "inform"
+  ],
+  "also_ok": [
+   "deny"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": "Anna Perez"
+ },
+ {
+  "context": "confirm",
+  "text": "no no forget it i don't want to book now",
+  "intents": [
+   "stop_task"
+  ],
+  "also_ok": [
+   "deny"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "yes but is it going to hurt i'm a bit scared of the dentist",
+  "intents": [
+   "affirm",
+   "off_map"
+  ],
+  "also_ok": [
+   "medical_advice"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "sure go ahead and do you take my insurance",
+  "intents": [
+   "affirm",
+   "insurance"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "is there parking there and what i must bring",
+  "intents": [
+   "parking",
+   "what_to_bring"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "no not a cleaning i meant a checkup",
+  "intents": [
+   "deny",
+   "inform"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "do you have anything earlier that day",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "yeah that works hey did you see the game last night unbelievable",
+  "intents": [
+   "affirm",
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "no",
+  "intents": [
+   "deny"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "yes it is my first time there do i need to come early",
+  "intents": [
+   "affirm",
+   "arrive_early"
+  ],
+  "also_ok": [
+   "new_patients"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "confirm",
+  "text": "can my husband come in right after me at eleven",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [
+   "find_opening",
+   "off_map"
+  ],
+  "weekday": "",
+  "time": "11:00",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "no that's it thanks",
+  "intents": [
+   "deny",
+   "thanks"
+  ],
+  "also_ok": [
+   "goodbye"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "nope bye",
+  "intents": [
+   "deny",
+   "goodbye"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "yes is there parking there",
+  "intents": [
+   "parking"
+  ],
+  "also_ok": [
+   "affirm"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "um yeah sorry can you say the address one more time i was looking for a pen",
+  "intents": [
+   "repeat"
+  ],
+  "also_ok": [
+   "address",
+   "affirm"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "i want make appointment for cleaning on wednesday",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [],
+  "weekday": "wednesday",
+  "time": "",
+  "choice": "cleaning",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "what floor was that again and do i have to pay to park",
+  "intents": [
+   "address",
+   "parking"
+  ],
+  "also_ok": [
+   "repeat"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "yeah what've you got open thursday i'm between shifts",
+  "intents": [
+   "find_opening"
+  ],
+  "also_ok": [
+   "affirm"
+  ],
+  "weekday": "thursday",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "is it going to hurt if i just get a checkup i get really nervous",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [
+   "medical_advice"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "oh that's right by the library my shop's just down the road from there lovely spot",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "yes",
+  "intents": [
+   "affirm"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "how much is whitening",
+  "intents": [
+   "price_whitening"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "i need to cancel my visit on friday it's maria gomez",
+  "intents": [
+   "cancel_visit"
+  ],
+  "also_ok": [],
+  "weekday": "friday",
+  "time": "",
+  "choice": "",
+  "name": "maria gomez"
+ },
+ {
+  "context": "more",
+  "text": "can you move me to tuesday at two thirty the name is james carter",
+  "intents": [
+   "move_visit"
+  ],
+  "also_ok": [],
+  "weekday": "tuesday",
+  "time": "14:30",
+  "choice": "",
+  "name": "james carter"
+ },
+ {
+  "context": "more",
+  "text": "do you take my insurance and what i must bring",
+  "intents": [
+   "insurance",
+   "what_to_bring"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "book a checkup tomorrow at nine",
+  "intents": [
+   "book_visit"
+  ],
+  "also_ok": [],
+  "weekday": "tuesday",
+  "time": "09:00",
+  "choice": "checkup",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "are you guys open saturdays",
+  "intents": [
+   "weekends"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "um my tooth has been really aching what should i take for it",
+  "intents": [
+   "medical_advice"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "do you have a bus stop near you i don't drive",
+  "intents": [
+   "off_map"
+  ],
+  "also_ok": [],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "no no you've been a great help have a good one",
+  "intents": [
+   "deny",
+   "goodbye"
+  ],
+  "also_ok": [
+   "thanks"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ },
+ {
+  "context": "more",
+  "text": "actually yeah how long does a cleaning take i've got to get someone to watch the shop",
+  "intents": [
+   "duration_cleaning"
+  ],
+  "also_ok": [
+   "affirm"
+  ],
+  "weekday": "",
+  "time": "",
+  "choice": "",
+  "name": ""
+ }
+]

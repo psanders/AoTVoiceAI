@@ -26,6 +26,7 @@ IN_RATE, STEP = 16000, 0.02
 QUIET = 300  # peak level under which a chunk counts as silence
 AT_ONCE = 6
 CALL_LIMIT = 300
+PATIENCE = 6  # seconds of silence before the caller speaks again
 
 
 class In(BaseInputTransport):
@@ -91,6 +92,14 @@ class PhoneLine(BaseTransport):
         self.to_send, self.caller_done, self.waits = b"", None, []
         self.spoken, self.agent_quiet = asyncio.Event(), asyncio.Event()
         self._in, self._out = In(p, self), Out(p, self)
+
+    async def agent_done(self):
+        """Until the agent has spoken, or has stayed quiet for so long that the caller goes on."""
+        while not self.agent_quiet.is_set():
+            if self.caller_done and time.monotonic() - self.caller_done > PATIENCE:
+                self.caller_done = None
+                self.agent_quiet.set()
+            await asyncio.sleep(0.05)
 
     def input(self):
         return self._in
@@ -165,15 +174,18 @@ async def one(client, http, agent: Agent, bundle: Bundle | None, goal: dict, voi
     async def caller():
         await worker.queue_frames([greet(session)])
         for _ in range(MAX_TURNS):
-            await line.agent_quiet.wait()
+            await line.agent_done()
             # The caller hears the agent, and knows what they said themselves.
-            text = await caller_says(client, goal, _merge(said_log(session, worker), said))
+            agent_said = [x for x in said_log(session, worker) if x[0] == "agent"]
+            told.extend(agent_said[sum(who == "agent" for who, _ in told):])
+            text = await caller_says(client, goal, told)
             hang_up = "[HANGUP]" in text
             text = text.replace("[HANGUP]", "").strip()
             if text:
                 pcm = trim(await tts.speak(http, voice, text, "eval caller", IN_RATE))
                 await line.agent_quiet.wait()
                 said.append(text)
+                told.append(("caller", text))
                 line.spoken.clear()
                 line.agent_quiet.clear()
                 line.to_send = pcm
@@ -213,19 +225,6 @@ async def one(client, http, agent: Agent, bundle: Bundle | None, goal: dict, voi
     }
 
 
-def _merge(log, said):
-    """The log with the caller's real words in place of what the recognizer heard."""
-    n, out = 0, []
-    for who, text in log:
-        if who == "caller":
-            if n < len(said):
-                out.append((who, said[n]))
-            n += 1
-        else:
-            out.append((who, text))
-    return out + [("caller", s) for s in said[n:]]
-
-
 def summary(rows: list[dict]) -> dict:
     n, waits = len(rows), sorted(w for r in rows for w in r["waits"])
     return {
@@ -249,8 +248,22 @@ async def run(client: anthropic.AsyncAnthropic, agent: Agent, bundle: Bundle, go
 
     async with httpx.AsyncClient() as http:
         async def guarded(i, goal, b):
+            name = f"call {i} {'compiled' if b else 'usual'}"
             async with gate:
-                return await one(client, http, agent, b, goal, CALLER_VOICES[i % 2])
+                for attempt in (1, 2):
+                    # A problem in this test harness must not stop the other calls, or count against an agent.
+                    task = asyncio.create_task(one(client, http, agent, b, goal, CALLER_VOICES[i % 2]))
+                    await asyncio.wait({task}, timeout=CALL_LIMIT + 60)
+                    if task.done() and not task.exception():
+                        r = task.result()
+                        print(f"{name}: {r['secs']} s {r['problem']}", flush=True)
+                        return r
+                    why = repr(task.exception()) if task.done() else "stuck"
+                    task.cancel()
+                    failures.append({"call": i, "system": name.split()[-1], "attempt": attempt, "why": why})
+                    print(f"{name}: harness problem on try {attempt}: {why[:300]}", flush=True)
 
-        rows = await asyncio.gather(*(guarded(i, g, b) for i, g in enumerate(goals) for b in (bundle, None)))
-    return {"summary": {s: summary([r for r in rows if r["system"] == s]) for s in ("compiled", "usual")}, "rows": rows}
+        failures: list[dict] = []
+        rows = [r for r in await asyncio.gather(*(guarded(i, g, b) for i, g in enumerate(goals) for b in (bundle, None))) if r]
+    return {"summary": {s: summary([r for r in rows if r["system"] == s]) for s in ("compiled", "usual")}, "rows": rows,
+            "harness_failures": failures}

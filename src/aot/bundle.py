@@ -62,9 +62,9 @@ class Bundle:
     def text(self, say: Say) -> str:
         return render(self.graph, say.line, say.vars)
 
-    def clip(self, say: Say) -> bytes | None:
-        """The recorded audio, or None when this line has to be spoken live."""
-        f = self.path / "clips" / clip_file(self.voice, self.text(say))
+    def clip(self, voice: str, text: str) -> bytes | None:
+        """The recording of these words in this voice, if there is one."""
+        f = self.path / "clips" / clip_file(voice, text)
         if not f.exists():
             return None
         with wave.open(str(f)) as w:

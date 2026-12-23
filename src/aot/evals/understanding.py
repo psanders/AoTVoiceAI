@@ -1,10 +1,12 @@
 """Does the runtime understand phrasings it has never seen?"""
 
 import datetime as dt
+import time
 
 from ..bundle import Bundle
 from ..config import Agent
 from ..graph import OFF_MAP
+from ..reader import Reader
 from ..runtime import Runtime
 from ..values import INVALID, kind
 from .cases import CONTEXTS
@@ -12,10 +14,10 @@ from .cases import CONTEXTS
 MONDAY = dt.date(2026, 12, 21)
 
 
-def grade(u: dict, t, graph, before: dict, after: dict, used: set) -> str:
+def grade(u: dict, declined: bool, t, graph, before: dict, after: dict, used: set) -> str:
     """right, missed (sent to the fallback) or wrong (the caller hears the wrong thing)."""
     want, ok = set(u["intents"]), set(u["intents"]) | set(u["also_ok"])
-    if t.off_map:
+    if declined:
         return "right" if OFF_MAP in ok else "missed"
     # "durations" also answers "duration_checkup", and the other way around.
     ok |= {a for a in graph.answers for w in ok if w in graph.answers and ("_" in a) != ("_" in w)
@@ -34,7 +36,7 @@ def grade(u: dict, t, graph, before: dict, after: dict, used: set) -> str:
     for k, allowed in (("weekday", open_days), ("time", open_times), ("choice", None), ("name", None)):
         if ("open" if k == "name" else k) not in used:
             continue  # this task has no use for it
-        w, g = u[k].lower(), t.slots.get("open" if k == "name" else k, "").lower()
+        w, g = u[k].lower(), t.values.get("open" if k == "name" else k, "").lower()
         if allowed and w and w not in allowed:
             w = INVALID
         if not w and k not in changed:
@@ -47,16 +49,19 @@ def grade(u: dict, t, graph, before: dict, after: dict, used: set) -> str:
 
 
 def run(agent: Agent, bundle: Bundle, cases: list[dict]) -> dict:
-    rows = []
+    reader, rows = Reader(bundle.graph, bundle.matcher, MONDAY), []
     for u in cases:
-        rt = Runtime(bundle.graph, bundle.matcher, agent.backend(), MONDAY)
+        rt = Runtime(bundle.graph, agent.backend())
         for before in CONTEXTS[u["context"]][0]:
-            rt.turn(before)
+            rt.take(before, reader.read(before, rt.state()))
         was, task = dict(rt.slots), rt.task
-        t = rt.turn(u["text"])
+        start = time.perf_counter()
+        t = reader.read(u["text"], rt.state())
+        ms = (time.perf_counter() - start) * 1000
+        declined = not t.aside and rt.take(u["text"], t).declined
         task = rt.task or task
         used = {kind(bundle.graph.slots[s.slot]) for s in task.steps if s.kind == "collect"} if task else set()
-        rows.append({**u, "grade": grade(u, t, bundle.graph, was, rt.slots, used), "got": t.intents, "got_slots": t.slots, "ms": t.ms})
+        rows.append({**u, "grade": grade(u, declined, t, bundle.graph, was, rt.slots, used), "got": t.intents, "got_slots": t.values, "ms": ms})
     n = len(rows)
     ms = sorted(r["ms"] for r in rows)
     count = lambda g, rs=rows: sum(r["grade"] == g for r in rs)

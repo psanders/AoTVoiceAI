@@ -1,7 +1,7 @@
 name: Bright Smile Dental
 speechToText:
   productRef: stt.deepgram
-  config: { model: flux-general-en, languageCode: en-US }
+  config: { model: flux-general-en-v1.5, languageCode: en-US }
 textToSpeech:
   productRef: tts.deepgram
   config: { voice: aura-2-thalia-en }

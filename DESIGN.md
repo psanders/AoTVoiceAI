@@ -13,6 +13,7 @@ Test one claim: most of a phone call can run without an LLM or a TTS API, becaus
 | Variable replies | Every combination recorded as a whole sentence, up to a limit per line (200). Past it, or for open values, live TTS. The report shows which. |
 | Baseline | A standard Pipecat bot (STT, LLM, TTS) from the same YAML, on the same calls. |
 | Spend | $25 total across Anthropic and Deepgram. Log estimates, stop at the limit. |
+| Joining clips | Back to back, no added pause. A 0.5 s pause measured closer to one take, but Pedro heard no real difference. |
 | Done when | Up to 3 tuning rounds, then one final run on held-out calls never tuned against. Report the numbers as they are. |
 
 ## Parts
@@ -25,3 +26,26 @@ Test one claim: most of a phone call can run without an LLM or a TTS API, becaus
 ## Not in the prototype
 
 Knowledge base, transfers, DTMF, idle settings, phone numbers, the JEPA-like first stage.
+
+## Stages
+
+Each stage takes one message and gives the next. The messages are in `contracts.py`; a test checks that no stage imports another.
+
+| Stage | File | In | Out | Test it alone |
+| --- | --- | --- | --- | --- |
+| Turn merger | `turns.py` | `Heard` (an event from an ear) | `Turn` | `test_turns.py` |
+| Reader | `reader.py` | text + `CallState` | `Reading` | `test_reader.py`, `aot eval --only understanding` |
+| Router | `router.py` | `Turn` + `Reading` | `Route` | `test_router.py` |
+| Graph | `runtime.py` | `Reading` | lines and tool calls, or it declines | `test_graph.py` |
+| Live LLM | `fallback.py` | `Ask` | sentences, or `Go` back to the graph | `test_fallback.py` |
+| TTS router | `voice.py` | `Speech` | `Line`: a recording, or text to speak live | `test_voice.py` |
+
+`session.py` wires them. `bot.py` connects them to Pipecat and decides nothing. The graph owns the state of the call; the
+others get a `CallState` copy. `aot talk` writes every message of a call to `runs/calls/`, so one stage can be replayed alone.
+
+## When the caller is done
+
+Flux signals early that the caller may be done (`EARLY` in `bot.py`). The turn merger then has the reader check the words
+against what the agent just asked (`Reading.complete`). If they are complete, the agent answers at once. If not, it keeps listening and
+speaks only after two seconds of silence. "Hang on, guys" gets no answer at all. The log has a "Waited" line for every
+sentence that ran into the two seconds.
