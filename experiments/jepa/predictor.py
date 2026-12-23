@@ -18,19 +18,23 @@ DEV = "mps"
 
 
 class Predictor(nn.Module):
-    def __init__(self, out, d=256, inp=384):
+    def __init__(self, out, d=256, inp=384, asked=False):
         super().__init__()
         self.inp = nn.Linear(inp, d)
         self.pos = nn.Parameter(torch.randn(700, d) * 0.02)
         self.cls = nn.Parameter(torch.randn(1, 1, d) * 0.02)
+        self.asked = nn.Linear(384, d) if asked else None  # embedding of the agent's last line; zeros when unknown
         layer = nn.TransformerEncoderLayer(d, 4, 4 * d, dropout=0.2, activation="gelu", batch_first=True, norm_first=True)
         self.body = nn.TransformerEncoder(layer, 3, enable_nested_tensor=False)
         self.out = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, out))
 
-    def forward(self, x, mask):
+    def forward(self, x, mask, asked=None):
         h = self.inp(x) + self.pos[: x.shape[1]]
-        h = torch.cat([self.cls.expand(len(x), 1, -1), h], 1)
-        m = torch.cat([torch.zeros(len(x), 1, dtype=torch.bool, device=x.device), mask], 1)
+        first = self.cls.expand(len(x), 1, -1)
+        if self.asked:
+            first = torch.cat([first, self.asked(x.new_zeros(len(x), 384) if asked is None else asked)[:, None]], 1)
+        h = torch.cat([first, h], 1)
+        m = torch.cat([torch.zeros(len(x), first.shape[1], dtype=torch.bool, device=x.device), mask], 1)
         return self.out(self.body(h, src_key_padding_mask=m)[:, 0])
 
 

@@ -17,8 +17,8 @@ def one(job):
     d, md, ag, ids, done, timer = job
     model, agent, ms = Model(md), Agent(ag), []
 
-    def timed(x, f=model):
-        t = time.perf_counter(); r = f(x); ms.append((len(x) / 8000, (time.perf_counter() - t) * 1000)); return r
+    def timed(x, asked=None):
+        t = time.perf_counter(); r = model(x, asked); ms.append((len(x) / 8000, (time.perf_counter() - t) * 1000)); return r
 
     z = np.load(Path(d) / "real.npz"); a, s = z["audio"], z["start"]
     out = []

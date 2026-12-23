@@ -21,9 +21,10 @@ def model(pt, out):
     import features as F, predictor as P
     torch.manual_seed(0)
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
-    net = P.Predictor(385)
-    if pt != "random":
-        net.load_state_dict(torch.load(pt, map_location="cpu"))
+    w = torch.load(pt, map_location="cpu") if pt != "random" else None
+    net = P.Predictor(385, asked=w is None or "asked.weight" in w)
+    if w:
+        net.load_state_dict(w)
     # attn_implementation: plain operations export cleanly
     enc = WhisperForConditionalGeneration.from_pretrained(F.NAME, local_files_only=True, dtype=torch.float32, attn_implementation="eager").model.encoder
 
@@ -31,10 +32,11 @@ def model(pt, out):
         def __init__(self):
             super().__init__(); self.enc, self.net = enc, net
 
-        def forward(self, mel):
+        def forward(self, mel, asked):
             h = F.encode(self.enc, mel)[:, :-10]
             h = (h[:, ::2] + h[:, 1::2]) / 2
-            h = torch.cat([self.net.cls, self.net.inp(h) + self.net.pos[: h.shape[1]]], 1)
+            first = torch.cat([self.net.cls, self.net.asked(asked)[:, None]], 1) if self.net.asked else self.net.cls
+            h = torch.cat([first, self.net.inp(h) + self.net.pos[: h.shape[1]]], 1)
             for l in self.net.body.layers:
                 h = l(h)
             return self.net.out(h[:, 0])
@@ -42,8 +44,9 @@ def model(pt, out):
     whole = Whole().eval()
     torch.backends.mha.set_fastpath_enabled(False)
     x = torch.randn(1, 80, 2 * (150 + 10))
-    torch.onnx.export(whole, (x,), str(out / "model.onnx"), input_names=["mel"], output_names=["out"], dynamo=True, external_data=False,
-                      dynamic_shapes={"mel": {2: 4 * torch.export.Dim("quarter", min=8, max=510)}})
+    q = torch.nn.functional.normalize(torch.randn(1, 384), dim=1)
+    torch.onnx.export(whole, (x, q), str(out / "model.onnx"), input_names=["mel", "asked"], output_names=["out"], dynamo=True, external_data=False,
+                      dynamic_shapes={"mel": {2: 4 * torch.export.Dim("quarter", min=8, max=510)}, "asked": None})
     fx = WhisperFeatureExtractor.from_pretrained(F.NAME, local_files_only=True)
     np.savez(out / "front.npz", filters=np.asarray(fx.mel_filters, np.float32), fir=(firwin(41, 0.5, window=("kaiser", 5.0)) * 2).astype(np.float32))
     # the exported file has to say the same as the training code, from raw audio, at several lengths
@@ -57,8 +60,8 @@ def model(pt, out):
         f = fx(F.up(a.astype(np.float32) / 32768), sampling_rate=16000, return_tensors="pt").input_features[:, :, : 2 * (k + 10)]
         with torch.no_grad():
             h = torch.from_numpy(P.pool(F.encode(enc, f)[0, :k].numpy()).astype(np.float32))[None]
-            o = net.eval()(h, torch.zeros(1, h.shape[1], dtype=torch.bool))[0].numpy()
-        v, p = m(a)
+            o = net.eval()(h, torch.zeros(1, h.shape[1], dtype=torch.bool), q)[0].numpy()
+        v, p = m(a, q[0].numpy())
         worst = max(worst, 1 - float(v @ o[:-1] / np.linalg.norm(o[:-1])), abs(p - 1 / (1 + np.exp(-o[-1]))))
     print("exported, largest difference from the training code", round(worst, 5), "size MB", round((out / "model.onnx").stat().st_size / 1e6, 1))
     assert worst < 0.01

@@ -2,7 +2,7 @@
 End of turn is learned from the places where real callers paused and then went on.
 
 Usage: turn.py build <data dir>        cut-up clips and their features
-       turn.py train <data dir> <accent left out | none> <out.pt> [more data dirs, used whole]
+       turn.py train <data dir> <accent left out | none> <out.pt> [more data dirs, used whole] [asked=ctx.npz] [steps=N]
        turn.py score <data dir> <accent> <model.pt>
 """
 import json, sys, time
@@ -20,7 +20,8 @@ CHECKS = (0.3, 0.5, 0.7)  # seconds of silence after which we ask
 def speech(x):
     """Speech runs as (start, end) in samples, split at pauses of 0.3 s or more."""
     e = np.sqrt((x[: len(x) // 80 * 80].astype(np.float32).reshape(-1, 80) ** 2).mean(1)) + 1
-    on = np.flatnonzero(e > max(np.quantile(e, .1) * 2.5, np.quantile(e, .95) * .06))
+    top = np.quantile(e, .95)  # capped at a quarter of it: a one-word clip may have no silence to compare with
+    on = np.flatnonzero(e > max(min(np.quantile(e, .1) * 2.5, top * .25), top * .06))
     cut = np.flatnonzero(np.diff(on) >= 30)
     return [(int(a) * 80, int(b + 1) * 80) for a, b in zip(on[np.r_[0, cut + 1]], on[np.r_[cut, len(on) - 1]])]
 
@@ -100,7 +101,24 @@ def load(d):
     return z["meta"], [f[s[i]: s[i + 1]] for i in range(len(s) - 1)]
 
 
+# What a caller may be answering when they say each kind of thing. Anything not listed can open a call.
+AFTER = {"affirm": "confirm confirm_move confirm_cancel offer", "deny": "confirm confirm_move confirm_cancel offer more", "done": "more", "goodbye": "more",
+         "thanks": "more", "stop": "confirm ask_day ask_time ask_name", "stop_task": "confirm ask_day ask_time ask_name",
+         "repeat": "confirm offer ask_day ask_time ask_name ask_service more", "day": "ask_day", "time": "ask_time", "service": "ask_service",
+         "name": "ask_name", "any": "ask_day ask_time ask_name ask_service", "inform": "ask_day ask_time ask_name ask_service"}
+
+
+def questions(rows, ctx):
+    """For each row, the agent lines it could follow, as positions in ctx."""
+    names = ctx["names"].tolist()
+    at = lambda want: [i for i, n in enumerate(names) if n in want]
+    return [at(AFTER.get(r.get("kind", r.get("intent")), "start more" if "accent" not in r else "start").split()) for r in rows]
+
+
 def train(d, accent, out, *more, steps=3500):
+    asked = next((np.load(m[6:]) for m in more if m.startswith("asked=")), None)
+    steps = next((int(m[6:]) for m in more if m.startswith("steps=")), steps)
+    more = [m for m in more if "=" not in m]
     import torch, torch.nn.functional as F
     from torch import nn
     import predictor as P
@@ -111,18 +129,21 @@ def train(d, accent, out, *more, steps=3500):
     meta, feats = load(d)
     keep = np.arange(len(rows)) if accent == "none" else M.sides(rows, accent)[0]
     use = np.flatnonzero(np.isin(meta[:, 0], keep) & (meta[:, 1] < 2))
+    after = questions(rows, asked) if asked is not None else None
     for x in more:
         x = Path(x)
         m2, f2 = load(x)
         k = np.flatnonzero(m2[:, 1] < 2)
         m2[:, 0] += len(Y)
+        if after is not None:
+            after += questions(json.loads((x / "rows.json").read_text()), asked)
         use = np.r_[use, k + len(feats)]
         Y, meta, feats = np.concatenate([Y, np.load(x / "emb.npz")["whisper-medium"]]), np.concatenate([meta, m2]), feats + f2
     row, done, sil = meta[use, 0].astype(int), meta[use, 2], meta[use, 3]
     size = np.array([len(feats[i]) for i in use])
     # real clips are fewer and harder, and an ending has to weigh as much as a pause
     w = np.where(meta[use, 1] == 1, 2.0, 1.0)
-    net = P.Predictor(385).to(P.DEV).train()
+    net = P.Predictor(385, asked=asked is not None).to(P.DEV).train()
     opt = torch.optim.AdamW(net.parameters(), 6e-4, weight_decay=0.05)
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, 6e-4, total_steps=steps, pct_start=0.1)
     pos = torch.tensor(float((w * (sil > 0) * (1 - done)).sum() / (w * done).sum()), device=P.DEV)
@@ -132,7 +153,15 @@ def train(d, accent, out, *more, steps=3500):
         c = c[np.argsort(size[c])]; k = np.random.randint(8) * 64
         c = c[k: k + 64]
         x, m = P.batch(feats, use[c])
-        o = net(x, m)
+        c_ = None
+        if after is not None:
+            c_ = np.zeros((len(c), 384), np.float32)
+            for j, r in enumerate(row[c]):
+                u = np.random.rand()  # sometimes unknown, sometimes unrelated, so the question can't decide by itself
+                if u > .3:
+                    c_[j] = asked["vectors"][np.random.randint(len(asked["names"])) if u < .5 else np.random.choice(after[r])]
+            c_ = torch.from_numpy(c_).to(P.DEV)
+        o = net(x, m, c_)
         t, v = torch.from_numpy(Y[row[c]]).to(P.DEV), F.normalize(o[:, :384], dim=-1)
         same = torch.from_numpy(row[c][:, None] == row[c][None]).to(P.DEV).float()
         nce = lambda s: -(same / same.sum(1, keepdim=True) * F.log_softmax(s / 0.07, 1)).sum(1).mean()
@@ -155,7 +184,8 @@ def score(d, accent, model):
     y = np.array([r["intent"] for r in rows])
     tr, te = M.sides(rows, accent)
     meta, feats = load(d)
-    net = P.Predictor(385).to(P.DEV); net.load_state_dict(torch.load(model)); net.eval()
+    w = torch.load(model)
+    net = P.Predictor(385, asked="asked.weight" in w).to(P.DEV); net.load_state_dict(w); net.eval()
     use = np.flatnonzero(np.isin(meta[:, 0], te) & (meta[:, 1] == 2))
     o = P.predict(net, [feats[i] for i in use]); m = meta[use]
     p = 1 / (1 + np.exp(-o[:, 384]))

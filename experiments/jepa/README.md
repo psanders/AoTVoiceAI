@@ -1,3 +1,19 @@
+# Handoff (2026-12-23)
+
+Status: works as a service, for shadow mode only. Off by default. Do not let it act on dental calls.
+
+| | |
+| --- | --- |
+| Works | banking intent on real calls (95%), early intent (98% right on 59% of calls), about 10 to 70 ms on one CPU thread |
+| Not yet | dental short answers (80%, and it can be sure and wrong), values, end of turn (barely beats a timer) |
+| Never tested | real dental callers, noise, Latin American Spanish, agent echo, many calls at once |
+
+- Files git does not carry: `build/listener/` (model and agents) and `build/listener-data/` (paid Deepgram clips, sentences,
+  checkpoints, spend.jsonl). MINDS-14 comes from Hugging Face (PolyAI/minds14, en-AU, en-GB, en-US, es-ES); the rest is regenerated.
+- Next, in order: shadow mode beside the pipeline (needs callers' consent and a retention limit); retrain per agent on its own
+  calls (100 real clips took banking from 76% to 87%); a stronger multilingual ear than Whisper-tiny; values from the audio frames.
+- Never train on `examples/dental/evals/`, on `experiments/listener-check`, or on the Helena, Orion and Thalia voices.
+
 # Audio to intent without a transcript (2026-12-23)
 
 Question: can one small audio model give the runtime its intent, and an early guess at the next action, with no text?
@@ -130,3 +146,29 @@ more, 3 were right. 17 of 24 turns ended by the timer.
 
 So confidence can't be trusted on dental yet, and the 0.598 above does not carry over to short answers or other voices. Next: more
 short replies from several TTS vendors, and the last question as an input to the model.
+
+# Short answers and the agent's question
+
+Added 1,094 sentences in 28 Deepgram voices and 9 macOS voices, and the agent's last line as an input. Scored on two Deepgram voices
+never trained on: 60 new short answers, the 150 dev phrasings, and the other session's 12 sentences. "State prior" adds a fixed
+1.5 to the intents the question invites; it was set before testing.
+
+| right intent | short (120 clips) | dev (300) | listener-check (24) |
+| --- | --- | --- | --- |
+| before | 0.417 | 0.633 | 0.375 |
+| before, state prior | 0.600 | 0.677 | 0.625 |
+| after | 0.650 | 0.717 | 0.542 |
+| after, state prior | 0.783 | 0.757 | 0.667 |
+| after, state prior, hears the question | 0.800 | 0.760 | 0.667 |
+| perfect text, state prior | 0.900 | 0.827 | |
+
+- With prior and question: sure (0.7) on 66% of short answers, right on 92% of those. Yes and no swapped on 5 of 78 clips, 4 while sure,
+  mostly a yes heard as `stop_task` ("okay let's go with that").
+- Most of the gain is the training speech and the prior. Hearing the question adds about two points, within noise.
+- The new speech and the question input were trained together, so their effects are only separated at test time.
+- listener-check is scored against `reader_in_context` here, so it does not compare with the 7 of 24 above, which used `text_matcher`.
+- Real GB banking calls with this model: 0.949 at the first end of turn, sure on 0.919 and right on 0.968 of those, early intent on
+  0.591 and right on 0.978, 0.204 cut off, 812 ms mean wait, no turn found on 5 of 240.
+- Same person wrote the training and the test short answers, so the 24 clips are the more independent check.
+
+Run: `short.py texts|deepgram|pack|embed`, `turn.py build`, `turn.py train ... asked=ctx.npz steps=5000`, `export.py`, `short_score.py`.

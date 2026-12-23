@@ -10,6 +10,7 @@ from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
 from listener.audio import TABLES, decode
+from listener import engine
 from listener.engine import Session, Settings
 from listener.server import call
 
@@ -20,7 +21,7 @@ class Ear:
     def __init__(self, done):
         self.done, self.heard = done, []
 
-    def __call__(self, x):
+    def __call__(self, x, asked=None):
         self.heard.append(len(x) / 8000)
         return np.array([1.0]), self.done(self.heard) if callable(self.done) else self.done
 
@@ -31,8 +32,11 @@ class Agent:
     def __init__(self, p=0.95):
         self.p = p
 
-    def intent(self, v):
+    def intent(self, v, state="*"):
         return "freeze", self.p
+
+    def asked(self, state):
+        return None
 
     def action(self, state, intent):
         return {"*": "start:freeze", "confirm": "call:freeze_card"}[state]
@@ -79,7 +83,7 @@ def test_an_early_intent_has_to_hold():
     class Wavering(Agent):
         n = 0
 
-        def intent(self, v):
+        def intent(self, v, state="*"):
             self.n += 1
             return ("freeze" if self.n % 2 else "balance"), 0.99
 
@@ -147,3 +151,12 @@ def test_over_a_socket():
     got, errors = asyncio.run(go())
     assert kinds(got) == ["ready", "speech_started", "intent", "end_of_turn", "intent.final"]
     assert errors == ["error"] * 5
+
+
+def test_the_state_tilts_the_intent(tmp_path):
+    np.savez(tmp_path / "intents.npz", labels=["affirm", "stop_task"], coef=np.zeros((2, 384), np.float32), bias=np.array([0.0, 0.5], np.float32))
+    np.savez(tmp_path / "states.npz", names=["confirm"], asked=np.ones((1, 384), np.float32), prior=np.array([[1.5, 0]], np.float32))
+    (tmp_path / "actions.json").write_text("{}")
+    a, v = engine.Agent(tmp_path), np.zeros(384, np.float32)
+    assert a.intent(v)[0] == a.intent(v, "unknown")[0] == "stop_task" and a.intent(v, "confirm")[0] == "affirm"
+    assert a.asked("unknown") is None and a.asked("confirm").shape == (384,)

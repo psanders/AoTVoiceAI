@@ -30,7 +30,11 @@ Every event has `at_ms`, the audio time since the start of the call.
 ## What it needs
 
 - `model/`: the ear. It knows only the languages, domains and intents it was trained on. A new intent needs its phrasings spoken and trained in.
-- `agent/`: `intents.npz` (the compiled matcher, unchanged) and `actions.json` (state, then intent, to action).
+- `agent/`: `intents.npz` (the compiled matcher, unchanged), `actions.json` (state, then intent, to action), and `states.npz`
+  (optional: per state, the agent's line as an embedding and which intents it invites).
+
+Send `state` whenever the agent asks something: it is what makes short answers work. The dental agent knows `start`, `more`,
+`ask_service`, `ask_day`, `ask_time`, `ask_name`, `confirm`, `confirm_move`, `confirm_cancel` and `offer`.
 
 ## Not there yet
 

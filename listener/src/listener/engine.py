@@ -24,13 +24,17 @@ class Model:
         self.net = ort.InferenceSession(str(Path(folder) / "model.onnx"), o, providers=["CPUExecutionProvider"])
         z = np.load(Path(folder) / "front.npz")
         self.filters, self.fir = z["filters"], z["fir"]
+        self.context = "asked" in {i.name for i in self.net.get_inputs()}
 
-    def __call__(self, x: np.ndarray) -> tuple[np.ndarray, float]:
-        """The meaning of what was said so far, as a unit vector, and the chance that the caller is done."""
+    def __call__(self, x: np.ndarray, asked: np.ndarray | None = None) -> tuple[np.ndarray, float]:
+        """`asked` is the embedding of the agent's last line, when known. Returns the meaning of what was said so far, as a unit vector, and the chance that the caller is done."""
         x = x[-LOOK_BACK:]
         n = -(-len(x) // (RATE // 50))
         n += n % 2
-        o = self.net.run(None, {"mel": log_mel(x, 2 * (n + 10), self.filters, self.fir)[None]})[0][0]
+        feed = {"mel": log_mel(x, 2 * (n + 10), self.filters, self.fir)[None]}
+        if self.context:
+            feed["asked"] = (np.zeros(384, np.float32) if asked is None else asked)[None]
+        o = self.net.run(None, feed)[0][0]
         return o[:-1] / np.linalg.norm(o[:-1]), float(1 / (1 + np.exp(-o[-1])))
 
 
@@ -41,9 +45,17 @@ class Agent:
         z = np.load(Path(folder) / "intents.npz")
         self.labels, self.coef, self.bias = z["labels"].tolist(), z["coef"], z["bias"]
         self.actions = json.loads((Path(folder) / "actions.json").read_text())
+        f = Path(folder) / "states.npz"  # per state: the agent's line as an embedding, and which intents it invites
+        s = np.load(f) if f.exists() else None
+        self.states = {n: (v, p) for n, v, p in zip(s["names"].tolist(), s["asked"], s["prior"])} if s else {}
 
-    def intent(self, v: np.ndarray) -> tuple[str, float]:
+    def asked(self, state: str) -> np.ndarray | None:
+        return self.states[state][0] if state in self.states else None
+
+    def intent(self, v: np.ndarray, state: str = "*") -> tuple[str, float]:
         s = self.coef @ v + self.bias
+        if state in self.states:
+            s = s + self.states[state][1]
         p = np.exp(s - s.max()); p /= p.sum()
         return self.labels[int(p.argmax())], float(p.max())
 
@@ -133,11 +145,11 @@ class Session:
             return []
         self.silence += 1
         if self.silence in CHECKS:
-            v, done = self.model(self._heard())
-            if done >= self.settings.done and self.agent.intent(v)[1] >= self.settings.sure:
+            v, done = self.model(self._heard(), self.agent.asked(self.state))
+            if done >= self.settings.done and self.agent.intent(v, self.state)[1] >= self.settings.sure:
                 return self._end(v, done, "model")
         if self.silence * 10 >= self.settings.timer_ms:
-            v, done = self.model(self._heard())
+            v, done = self.model(self._heard(), self.agent.asked(self.state))
             return self._end(v, done, "timer")
         return []
 
@@ -145,7 +157,7 @@ class Session:
         return np.concatenate(self.steps[-LOOK_BACK // STEP:])
 
     def _early(self) -> list[dict]:
-        name, p = self.agent.intent(self.model(self._heard())[0])
+        name, p = self.agent.intent(self.model(self._heard(), self.agent.asked(self.state))[0], self.state)
         if p < self.settings.early:
             self.streak = (None, 0)
             return []
@@ -156,7 +168,7 @@ class Session:
         return [self._intent(name, p, False)]
 
     def _end(self, v: np.ndarray, done: float, why: str) -> list[dict]:
-        name, p = self.agent.intent(v)
+        name, p = self.agent.intent(v, self.state)
         out = [self._event("end_of_turn", reason=why, probability=round(done, 3), silence_ms=self.silence * 10),
                self._intent(name, p, True)]
         self.before = (self.at, self.steps, self.level, self.at // 10)
