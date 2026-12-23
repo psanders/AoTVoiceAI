@@ -17,6 +17,9 @@ def grade(u: dict, t, graph, before: dict, after: dict) -> str:
     want, ok = set(u["intents"]), set(u["intents"]) | set(u["also_ok"])
     if t.off_map:
         return "right" if OFF_MAP in ok else "missed"
+    # "durations" also answers "duration_checkup", and the other way around.
+    ok |= {a for a in graph.answers for w in ok if w in graph.answers and ("_" in a) != ("_" in w)
+           and a.split("_")[0].rstrip("s") == w.split("_")[0].rstrip("s")}
     real = set(graph.tasks) | set(graph.answers)
     got = set(t.intents) & real
     if want == {OFF_MAP}:

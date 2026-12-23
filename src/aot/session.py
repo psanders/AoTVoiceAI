@@ -46,11 +46,22 @@ def _sentences(buffer: str) -> tuple[list[str], str]:
 FALLBACK = """
 
 ---
-A program is running this call from a script and got stuck on the caller's last words. Handle that one turn.
-- If they are asking for something the script covers, call follow_script. Don't answer yourself.
-- Otherwise answer in one short spoken sentence, only with facts from above. If you don't know, say so. Don't ask a
-  question and don't offer to do anything: the program asks its own question right after you.
-- Your words go straight to a speech engine: plain text, numbers as words."""
+A program is running this call from a script and got stuck on the caller's last words. Handle that one turn. Write one of:
+
+GO {"topic": "...", "details": {...}}
+  when the caller wants something the script covers, or gave a detail it can use. The script takes over.
+SAY <one short spoken sentence>
+  otherwise. Use only facts from above, and if you don't know, say so. Don't ask a question and don't offer to do
+  anything: the program asks its own question right after you. Plain text, numbers as words.
+
+Topics:
+TOPICS
+- continue: the caller only gave details
+
+Details you may include, only when the caller said them:
+DETAILS
+
+Write nothing before GO or SAY, and nothing after."""
 
 
 class Compiled:
@@ -104,20 +115,11 @@ class Compiled:
             if st.said:
                 self.log.append(("agent", " ".join(st.said)))
 
-    def _route_tool(self) -> dict:
+    def _prompt(self) -> str:
         g = self.bundle.graph
-        skip = ("greet", "inform", "thanks")
-        intents = {k: v for k, v in g.intents().items() if k not in skip}
-        return {
-            "name": "follow_script",
-            "description": "Go back to the script. Topics:\n" + "\n".join(f"- {k}: {v}" for k, v in intents.items()),
-            "input_schema": {"type": "object", "properties": {
-                "topic": {"type": "string", "enum": [*intents, "continue"],
-                          "description": "What the caller wants. Use continue when they only gave details."},
-                "details": {"type": "object", "description": "Only what the caller said.", "properties": {
-                    k: {"type": "string", **({"enum": s["enum"]} if "enum" in s else {})} for k, s in g.slots.items()}},
-            }, "required": ["topic", "details"]},
-        }
+        topics = "\n".join(f"- {k}: {v}" for k, v in g.intents().items() if k not in ("greet", "inform", "thanks"))
+        details = "\n".join(f"- {k}: {', '.join(s['enum']) if 'enum' in s else s.get('description', 'text')}" for k, s in g.slots.items())
+        return self.agent.system_prompt + FALLBACK.replace("TOPICS", topics).replace("DETAILS", details)
 
     async def _live(self, st: TurnStats, text: str) -> AsyncIterator[Line]:
         spend.check()
@@ -125,42 +127,48 @@ class Compiled:
         state = {"task": self.rt.task.name if self.rt.task else None, "known": self.rt.slots,
                  "the script was asking": self.bundle.text(self.rt.pending.say) if self.rt.pending.say else None}
         talk = "\n".join(f"{who}: {what}" for who, what in self.log)
-        said, buf = False, ""
+        said, buf, mode = False, "", ""
         async with self.llm.messages.stream(
             model=self.agent.model, max_tokens=300, thinking={"type": "disabled"},
-            system=[{"type": "text", "text": self.agent.system_prompt + FALLBACK, "cache_control": {"type": "ephemeral"}}],
-            tools=[self._route_tool()],
+            system=[{"type": "text", "text": self._prompt(), "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": f"Today is {self.rt.today:%A}.\nScript state: {json.dumps(state)}\n\nThe call so far:\n{talk}"}],
         ) as s:
             async for chunk in s.text_stream:
                 buf += chunk
-                ready, buf = _sentences(buf)
-                for r in ready:
-                    said = True
-                    yield Line(r)
+                if not mode and (m := re.match(r"\s*(GO|SAY)\b\s*", buf)):
+                    mode, buf = m.group(1), buf[m.end():]
+                if mode == "SAY":
+                    ready, buf = _sentences(buf)
+                    for r in ready:
+                        said = True
+                        yield Line(r)
             r = await s.get_final_message()
         st.llm_usd += spend.llm("fallback", self.agent.model, r.usage)
-        if buf.strip():
+        if mode == "SAY" and buf.strip():
             said = True
             yield Line(buf.strip())
-        tool = next((b for b in r.content if b.type == "tool_use"), None)
-        if tool and r.stop_reason == "tool_use" and not said:
-            topic = tool.input.get("topic")
-            g = self.bundle.graph
-            slots = {k: v for k, v in (tool.input.get("details") or {}).items()
-                     if k in g.slots and isinstance(v, str) and v and (V.kind(g.slots[k]) == "open" or v in g.slots[k]["enum"])}
-            t = self.rt.route(topic if topic in g.intents() else None, slots, text)
+        if mode == "GO" and (t := self._route(buf, text)):
             st.calls += t.calls
-            st.end = t.end
-            if t.say:
-                st.rescued = True
-                for x in t.say:
-                    yield self._line(x)
-                return
+            st.end, st.rescued = t.end, True
+            for x in t.say:
+                yield self._line(x)
+            return
         if not said:
             yield self._line(Say("common.not_understood"))
         for x in self.rt.resume():
             yield self._line(x)
+
+    def _route(self, raw: str, heard: str):
+        g = self.bundle.graph
+        try:
+            d = json.JSONDecoder().raw_decode(raw.strip())[0]
+            topic, details = d.get("topic"), d.get("details") or {}
+        except (ValueError, AttributeError):
+            return None
+        slots = {k: v for k, v in details.items() if k in g.slots and isinstance(v, str) and v
+                 and (V.kind(g.slots[k]) == "open" or v in g.slots[k]["enum"])}
+        t = self.rt.route(topic if topic in g.intents() else None, slots, heard)
+        return t if t.say else None
 
 
 BASELINE = """

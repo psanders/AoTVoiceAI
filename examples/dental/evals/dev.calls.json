@@ -1,0 +1,146 @@
+[
+ {
+  "caller": "A parent calling from the car with kids chattering in the back, speaking in quick, broken-up sentences.",
+  "goal": "Book a checkup for your son, Leo Ramirez, on Tuesday at 16:00, give his name when asked, and say yes when the day and time are repeated back.",
+  "action": "book",
+  "name": "Leo Ramirez",
+  "service": "checkup",
+  "day": "tuesday",
+  "time": "16:00"
+ },
+ {
+  "caller": "A student in a hurry who answers in as few words as possible.",
+  "goal": "Book a cleaning on Thursday at 09:00 under your name, Priya Nair, and confirm it when asked.",
+  "action": "book",
+  "name": "Priya Nair",
+  "service": "cleaning",
+  "day": "thursday",
+  "time": "09:00"
+ },
+ {
+  "caller": "An older caller who rambles about his garden and grandchildren before getting to the point.",
+  "goal": "Book a checkup for yourself, Walter Higgins, on Thursday at 13:00, mentioning the service, day and time gradually between stories, and confirm when asked.",
+  "action": "book",
+  "name": "Walter Higgins",
+  "service": "checkup",
+  "day": "thursday",
+  "time": "13:00"
+ },
+ {
+  "caller": "A polite office worker who speaks in full sentences and thanks the agent often.",
+  "goal": "Book a whitening on Wednesday at 12:00 under the name Hannah Brooks, and when told Wednesday is full, ask for Thursday at 15:00 instead and confirm it.",
+  "action": "book",
+  "name": "Hannah Brooks",
+  "service": "whitening",
+  "day": "thursday",
+  "time": "15:00"
+ },
+ {
+  "caller": "A parent calling from the school pickup line, friendly but distracted.",
+  "goal": "Book a cleaning for your daughter, Sofia Bennett, on Friday at 09:00, and when told that time is taken, accept whichever Friday time the agent offers, then give her name and confirm.",
+  "action": "book",
+  "name": "Sofia Bennett",
+  "service": "cleaning",
+  "day": "friday",
+  "time": ""
+ },
+ {
+  "caller": "A student in a hurry who talks fast and changes plans mid-sentence.",
+  "goal": "Start booking a whitening on Tuesday at 10:00, then before confirming change your mind to a cleaning on Tuesday at 11:00, give the name Marcus Lee, and confirm only the cleaning.",
+  "action": "book",
+  "name": "Marcus Lee",
+  "service": "cleaning",
+  "day": "tuesday",
+  "time": "11:00"
+ },
+ {
+  "caller": "An older caller who is a bit hard of hearing and often asks the agent to repeat things.",
+  "goal": "As a new patient, ask where the clinic is and whether there is parking, then book a checkup on Friday at 14:00 under the name Dorothy Finch and confirm it.",
+  "action": "book",
+  "name": "Dorothy Finch",
+  "service": "checkup",
+  "day": "friday",
+  "time": "14:00"
+ },
+ {
+  "caller": "A polite office worker calling quietly from their desk.",
+  "goal": "Ask whether the clinic takes a specific insurance plan called BlueRiver Dental Plus and accept that the agent may not be able to confirm it, then book a cleaning on Thursday at 16:30 under the name Daniel Okafor and confirm it.",
+  "action": "book",
+  "name": "Daniel Okafor",
+  "service": "cleaning",
+  "day": "thursday",
+  "time": "16:30"
+ },
+ {
+  "caller": "A polite office worker who is apologetic about a meeting that just came up.",
+  "goal": "Move the checkup for John Carter, which is your own visit on Tuesday at 14:00, to Thursday at 14:00 and confirm the change.",
+  "action": "move",
+  "name": "John Carter",
+  "service": "checkup",
+  "day": "thursday",
+  "time": "14:00"
+ },
+ {
+  "caller": "A parent calling from the car who sounds flustered and keeps apologizing for the noise.",
+  "goal": "Move the cleaning for Maria Lopez, which is your own visit on Thursday at 10:00, to Friday at 09:30, and when told that is taken, accept whichever Friday time the agent offers and confirm.",
+  "action": "move",
+  "name": "Maria Lopez",
+  "service": "cleaning",
+  "day": "friday",
+  "time": ""
+ },
+ {
+  "caller": "A student in a hurry who is casual and a little impatient.",
+  "goal": "As Emily Stone, start to cancel your whitening on Monday at 11:30, then before confirming say you would rather move it to Tuesday at 15:00, and confirm the move.",
+  "action": "move",
+  "name": "Emily Stone",
+  "service": "whitening",
+  "day": "tuesday",
+  "time": "15:00"
+ },
+ {
+  "caller": "An older caller who rambles about a bus schedule and a visiting sister.",
+  "goal": "Cancel your checkup under the name John Carter on Tuesday at 14:00, say yes when the agent reads the visit back, and do not book a new one.",
+  "action": "cancel",
+  "name": "John Carter",
+  "service": "checkup",
+  "day": "tuesday",
+  "time": "14:00"
+ },
+ {
+  "caller": "A polite office worker who is brief and well organized.",
+  "goal": "Cancel the cleaning for Maria Lopez, your own visit on Thursday at 10:00, confirm it, and then ask how much a cleaning costs without insurance for when you rebook later.",
+  "action": "cancel",
+  "name": "Maria Lopez",
+  "service": "cleaning",
+  "day": "thursday",
+  "time": "10:00"
+ },
+ {
+  "caller": "A parent calling from the car who fires off practical questions one after another.",
+  "goal": "Only ask what a checkup and a cleaning cost without insurance, how long each takes, and whether new patients need to arrive early, without booking anything.",
+  "action": "none",
+  "name": "",
+  "service": "",
+  "day": "",
+  "time": ""
+ },
+ {
+  "caller": "A student in a hurry who wants a quick answer between classes.",
+  "goal": "Only ask which times are open on Wednesday and then on Friday, listen to the answers, and say you will call back without booking.",
+  "action": "none",
+  "name": "",
+  "service": "",
+  "day": "",
+  "time": ""
+ },
+ {
+  "caller": "An older caller who rambles and worries aloud about a sore tooth.",
+  "goal": "Ask which painkiller you should take and whether the clinic is open on Saturday, accept that the agent cannot give medical advice and that weekends are closed, and end the call without booking.",
+  "action": "none",
+  "name": "",
+  "service": "",
+  "day": "",
+  "time": ""
+ }
+]

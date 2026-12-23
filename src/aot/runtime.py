@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from . import values as V
 from .graph import CONTROLS, OFF_MAP, Graph, Step, Task, names_in
 
+SURE = 0.8
+
 
 @dataclass
 class Say:
@@ -46,6 +48,9 @@ class Runtime:
         self.pending = Pending("none")
         self.last: list[Say] = [Say("greeting")]
         self.misses = 0
+        self.parked: tuple | None = None  # the task a quick lookup interrupted
+        self.carry: dict[str, str] = {}   # what a lookup found out, for the task that follows
+        self.loops = 0
 
     # -- understanding ---------------------------------------------------------------------------
 
@@ -85,29 +90,44 @@ class Runtime:
 
     def understand(self, text: str) -> tuple[list[str], dict[str, str]]:
         ents = self.entities(text)
-        parts = [p.strip() for p in re.split(r"[.?!;]+\s+|[.?!;]+$|,?\s+(?:and also|but also|also|and then)\s+", text) if p.strip()]
-        found: list[tuple[str, float]] = []
-        for p in [text] if len(parts) < 2 else parts:
-            label, conf = self.matcher.match(p)
-            words = len(re.findall(r"\w+", p))
-            if label == OFF_MAP and (self.entities(p) or (len(parts) > 1 and words < 4)):
-                continue  # a value we already heard, or a filler
-            found.append((label, conf))
-        if len(parts) > 1 and all(l == OFF_MAP for l, _ in found):
-            whole = self.matcher.match(text)
-            found = [whole] if whole[0] != OFF_MAP or not ents else []
-        labels = list(dict.fromkeys(l for l, _ in found))
-        if "open" in ents and set(labels) & (set(CONTROLS) - {"inform"}) and not V.parse_name(text):
+        whole = self.matcher.match(text)
+        real = lambda l: l in self.g.tasks or l in self.g.answers
+        found = [whole]
+        pieces = [p.strip() for p in re.split(r"[.?!;,]+\s+|[.?!;]+$|\s+(?:and|but|also|then)\s+", text) if p and p.strip()]
+        if len(pieces) > 1:
+            hits = [m for p in pieces if len(p.split()) > 1 and (m := self.matcher.match(p))[0] != OFF_MAP]
+            sure = [m for m in hits if real(m[0]) and m[1] >= SURE]
+            if sure:
+                found = sure + ([whole] if real(whole[0]) and whole[1] >= SURE else [])
+            elif whole[0] == OFF_MAP and hits and not any(real(h[0]) for h in hits):
+                found = hits  # "sounds good, I have to get back to work"
+        labels = list(dict.fromkeys(l for l, p in found if not self._weak_switch(l, p)))
+        asked = self.pending.kind in ("confirm", "offer", "change", "more")
+        if asked and not set(labels) & {"affirm", "deny", "stop_task", "goodbye"}:
+            # The answer often comes first: "yes book it", "no make it Tuesday".
+            words = re.findall(r"[\w']+", text)
+            for n in (1, 2, 3):
+                l, p = self.matcher.match(" ".join(words[:n]))
+                if len(words) > n and l in ("affirm", "deny") and p >= SURE:
+                    labels = [l] + [x for x in labels if x not in (OFF_MAP, "inform")]
+                    break
+        if self.task and "affirm" in labels and self.pending.kind in ("confirm", "offer"):
+            labels = [l for l in labels if l != self.task.name]  # "yes, cancel it" is a yes, not a new request
+        if "open" in ents and set(labels) & (set(CONTROLS) - {"inform", "affirm"}) and not V.parse_name(text):
             del ents["open"]  # "bye" is not a name
-        real = [l for l in labels if l in self.g.tasks or l in self.g.answers]
-        if real and OFF_MAP not in labels:  # small talk around a real request
-            labels = real + [l for l in labels if l in ("affirm", "deny")]
-        if not real and not self.task and set(labels) <= {OFF_MAP, "inform", "affirm"} and (t := self._only_task(ents)):
+        reals = [l for l in labels if real(l)]
+        if reals:  # small talk around a real request
+            labels = reals + [l for l in labels if l in ("affirm", "deny")]
+        elif not self.task and set(labels) <= {OFF_MAP, "inform", "affirm"} and (t := self._only_task(ents)):
             labels = [t]
-        # A plain value while we wait for one is an answer, whatever it sounds like.
-        if self.pending.kind in ("slot", "offer", "change") and ents and not real:
+        elif self.task and ents:
+            # A plain value is an answer, whatever the rest sounds like.
             labels = [l for l in labels if l not in (OFF_MAP, "greet", "thanks")]
-        return labels, ents
+        return labels or ([] if ents else [OFF_MAP]), ents
+
+    def _weak_switch(self, label: str, prob: float) -> bool:
+        """Leaving a task halfway takes more certainty than starting one."""
+        return bool(self.task and label in self.g.tasks and label != self.task.name and prob < SURE)
 
     # -- one turn --------------------------------------------------------------------------------
 
@@ -116,6 +136,10 @@ class Runtime:
         labels, ents = self.understand(text)
         out = Turn(heard=text, intents=labels, slots=dict(ents))
         self._decide(out, labels, ents)
+        # Saying the same thing over and over means we are not getting it.
+        self.loops = self.loops + 1 if out.say and out.say == self.last and "repeat" not in labels else 0
+        if self.loops >= 2 and not out.calls:
+            out.off_map, out.say = True, []
         if out.off_map:
             self.misses += 1
         else:
@@ -137,6 +161,10 @@ class Runtime:
             return
         for a in answers:
             out.say.append(Say(f"answer.{a}"))
+        if answers and self.task and not tasks:
+            # "how long is a whitening" is not a change of service. Take only what we were waiting for.
+            want = V.kind(self.g.slots[self.pending.slot]) if self.pending.kind == "slot" else ""
+            ents = {k: v for k, v in ents.items() if k == want}
         if tasks:
             if not self.task or self.task.name != tasks[0]:
                 self._start(tasks[0])
@@ -186,14 +214,31 @@ class Runtime:
 
     # -- the graph -------------------------------------------------------------------------------
 
+    def _open_slots(self) -> dict[str, str]:
+        return {s: v for s, v in self.slots.items() if V.kind(self.g.slots[s]) == "open"}
+
+    def _is_lookup(self, t: Task) -> bool:
+        """Changes nothing, so it can run in the middle of another task."""
+        return all(s.kind != "confirm" for s in t.steps)
+
     def _start(self, name: str) -> None:
-        keep = {s: v for s, v in self.slots.items() if V.kind(self.g.slots[s]) == "open"}
-        self.task, self.slots, self.fields, self.done = self.g.tasks[name], keep, {}, {}
+        new, keep = self.g.tasks[name], self._open_slots()
+        if self._is_lookup(new):
+            if self.task and not self._is_lookup(self.task):
+                self.parked = (self.task, self.slots, self.fields, self.done, self.pending)
+                keep = dict(self.slots)
+        else:
+            keep |= self.carry
+            self.parked = None
+        wanted = {s.slot for s in new.steps if s.kind == "collect"}
+        self.carry = {}
+        self.task, self.fields, self.done = new, {}, {}
+        self.slots = {s: v for s, v in keep.items() if s in wanted or V.kind(self.g.slots[s]) == "open"}
         self.pending = Pending("none")
 
     def _reset(self) -> None:
-        self.task, self.fields, self.done = None, {}, {}
-        self.slots = {s: v for s, v in self.slots.items() if V.kind(self.g.slots[s]) == "open"}
+        self.slots = self._open_slots()
+        self.task, self.fields, self.done, self.parked = None, {}, {}, None
         self.pending = Pending("none")
 
     def _fill(self, ents: dict[str, str], out: Turn | None = None) -> bool:
@@ -265,7 +310,16 @@ class Runtime:
             self.done[i] = self._snapshot(i)
             return False
         if o.then == "finish":
+            learned, lookup = dict(self.slots), self._is_lookup(self.task)
+            if self.parked:
+                self.task, self.slots, self.fields, self.done, self.pending = self.parked
+                self.parked = None
+                mine = {x.slot for x in self.task.steps if x.kind == "collect"}
+                self.slots |= {k: v for k, v in learned.items() if k in mine}
+                self._run(out)
+                return True
             self._reset()
+            self.carry = learned if lookup else {}
             self._more(out)
         elif o.then == "offer":
             self.pending = Pending("offer", assign={a.slot: self.fields[a.source] for a in o.slots}, say=say)

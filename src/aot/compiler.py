@@ -3,6 +3,7 @@
 import asyncio
 import json
 import random
+import re
 import time
 import wave
 from collections.abc import Callable
@@ -16,7 +17,7 @@ from pydantic import BaseModel
 from . import spend, tts
 from .bundle import CLIP_LIMIT, clip_file, expand
 from .config import Agent
-from .graph import COMMON, OFF_MAP, Draft, Graph, build, problems
+from .graph import COMMON, CONTROLS, OFF_MAP, Draft, Graph, build, problems
 from .nlu import Matcher
 
 MODEL = "claude-opus-5-6"
@@ -190,6 +191,11 @@ async def compile_agent(agent: Agent, out: Path, limit: int = CLIP_LIMIT, per: i
             log("2/4 writing phrasings")
             examples = await phrasings(client, agent, g, per)
             ex.write_text(json.dumps(examples, indent=1))
+    # A synonym that shows up when callers say yes, no or never mind ("let me check") would be heard by mistake.
+    small = " | ".join(p.lower() for c in CONTROLS for p in examples[c] if c != "inform")
+    for v, words in g.synonyms.items():
+        g.synonyms[v] = [w for w in words if not re.search(r"\b" + re.escape(w.lower()) + r"\b", small)]
+    (out / "graph.json").write_text(json.dumps({"voice": agent.voice, "graph": g.model_dump()}, indent=2))
     log("3/4 training the matcher")
     m = train(examples, out)
     clips, live = expand(g, limit)

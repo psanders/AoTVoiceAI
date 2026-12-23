@@ -44,12 +44,17 @@ def normalize(text: str) -> str:
     return re.sub(r"[^\w\s:'?.!,]", " ", t)
 
 
+def _dropped(before: str) -> bool:
+    """The value that follows is one the caller does not want ("not a", "instead of the")."""
+    return bool(re.search(r"\b(not|instead of|rather than|n't do|can't (make|do)( it)?)( (on|a|an|the|at|my))?\s*$", before))
+
+
 def find_weekdays(t: str, today: dt.date) -> list[tuple[int, str]]:
     """Every day mentioned, with its position. Days the caller only uses to name an existing visit are skipped."""
     out = []
     for m in re.finditer(r"\b(" + "|".join(WEEKDAYS) + r")s?\b", t):
         before, after = t[: m.start()], t[m.end():]
-        if re.search(r"(\bfrom|\bmy|\bnot( on)?|n't do|can't make( it)?( on)?)\s*$", before) or re.match(
+        if _dropped(before) or re.search(r"(\bfrom|\bmy|\bmy (\w+ ){1,3}(on|for|is|is on)|\bthe one on)\s*$", before) or re.match(
             r"('s)?\s+(visit|appointment|cleaning|checkup|one|booking)\b", after) and re.search(r"\b(my|the)\s*$", before):
             continue
         out.append((m.start(), m.group(1)))
@@ -82,6 +87,9 @@ def _hour(s: str) -> int:
 
 
 def parse_time(t: str, values: list[str], expecting: bool = False) -> str | None:
+    # "my ten o'clock on Thursday to Friday": only what comes after "to Friday" can be the new time.
+    if m := re.search(r"\bto (" + "|".join(WEEKDAYS) + r"|tomorrow)\b", t):
+        t = t[m.start():]
     found: list[tuple[int, int, int, str]] = []  # position, hour, minute, half of the day
     for m in re.finditer(r"\b(noon|midday)\b", t):
         found.append((m.start(), 12, 0, "pm"))
@@ -94,6 +102,8 @@ def parse_time(t: str, values: list[str], expecting: bool = False) -> str | None
             continue
         lead, h, m1, m2, clock, half = m.groups()
         after = t[m.end():]
+        if _dropped(t[: m.start()]) or re.search(r"\b(until|till|til|by|before|class|work|school|meeting)( \w+)?\s*$", t[: m.start(2)]):
+            continue  # about the caller's day, not the visit
         if re.match(r"\s*(dollars|minutes|hours|days|people|kids|visits|appointments|weeks|of|st|nd|rd|th|year)\b", after):
             continue
         strong = m1 or m2 or clock or half or lead in ("at", "around", "about", "by", "say", "make it")
@@ -124,35 +134,55 @@ def parse_choice(t: str, synonyms: dict[str, list[str]]) -> str | None:
     best = None
     for value, words in synonyms.items():
         for w in {value.replace("_", " "), *words}:
-            m = list(re.finditer(r"\b" + re.escape(w.lower()) + r"(s|es)?\b", t))
+            m = [x for x in re.finditer(r"\b" + re.escape(w.lower()) + r"(s|es)?\b", t) if not _dropped(t[: x.start()])]
             if m and (best is None or (m[-1].start(), len(w)) > best[:2]):
                 best = (m[-1].start(), len(w), value)
     return best[2] if best else None
 
 
-_NAME_LEAD = r"(?:my name is|my name's|the name is|the name's|name is|it's under|it is under|it's for|under the name(?: of)?|under|this is|i am|i'm|it's|it is|that's|that would be|for)"
-_NOT_NAME = set("a an the and or but calling looking trying hoping going not sorry sure yes no yeah okay ok fine good just here there to in at on it that this i you we me my your is are was can could would will do does please thanks thank hi hello hey um uh well so actually want need have like about what when where how who why which one booked booking visit appointment cleaning checkup whitening new patient free available all done set".split()) | set(WEEKDAYS)
+_LEAD = r"(?:my name is|my name's|the name is|the name's|name is|under the name of|under the name|put it under|it's under|under|this is)"
+_SOFT = r"(?:it's|it is|that's|that would be|i'm|i am|it's for|for)"
+_FILLER = r"(?:(?:oh|sure|yes|yeah|yep|okay|ok|um|uh|er|well|now|so|of course|hi|hello|hey)\b[\s,]*)*"
+_NOT_NAME = set("""a an the and or but calling looking trying hoping going not sorry sure yes no yeah yep nope okay ok fine good just
+here there to in at on it that this i you we me my your is are was can could would will do does please thanks thank hi hello hey um uh
+well so actually want need have like about what when where how who why which one two three booked booking visit appointment new patient
+free available all done set it's that's i'm i've i'd i'll what's he she they with for under from of same again dear honey pardon what
+never mind nothing whatever anything something put name spelled capital goodbye bye wait hold hang let's can't don't won't maybe
+still already again right great perfect problem emergency really very pretty bit quick late early now then tomorrow today morning
+afternoon noon""".split()) | set(WEEKDAYS)
+
+
+def _name_words(s: str) -> list[str]:
+    words = []
+    for w in s.split():
+        w = w.strip(".,'’-")
+        if not w or w.lower() in _NOT_NAME or not re.fullmatch(r"[^\W\d_]{2,}(['’-][^\W\d_]+)*", w):
+            break
+        words.append(w)
+    return words
 
 
 def parse_name(text: str, expecting: bool = False) -> str | None:
-    """A name after "my name is", or the whole reply when we just asked for it."""
-    raw = re.sub(r"[^\w\s'’.,-]", " ", text).strip()
-    m = re.search(r"\b(?:my name is|my name's|the name is|the name's|name is|under the name of|under the name|under|this is)\s+(.+)", raw, re.I)
-    cand = m.group(1) if m else None
-    if cand is None and expecting:
-        cand = re.sub(r"^(?:(?:oh|sure|yes|yeah|okay|ok|um|uh|well|of course|hi|hello)[\s,.]+)*", "", raw, flags=re.I)
-        cand = re.sub(r"^" + _NAME_LEAD + r"\s+", "", cand, flags=re.I)
-    if not cand:
+    """A name after "my name is", or a reply that is only a name when we just asked for it."""
+    raw = re.sub(r"\s+", " ", re.sub(r"\.{2,}|…", ". ", text.replace("’", "'")))
+    found: list[tuple[int, int, str]] = []  # how explicit, words, name
+    for m in re.finditer(r"\b" + _LEAD + r"\s+(?:" + _SOFT + r"\s+)?", raw, re.I):
+        words = _name_words(re.split(r"[.,?!;]", raw[m.end():])[0])[:3]
+        # "this is urgent" and "under insurance" are not names, so ask for a capital unless we expect one.
+        if words and (expecting or words[0][0].isupper() or "name" in m.group().lower()):
+            found.append((2, len(words), " ".join(words)))
+    for m in re.finditer(r"\b" + _SOFT + r"\s+", raw, re.I):
+        words = _name_words(re.split(r"[.,?!;]", raw[m.end():])[0])[:3]
+        if words and all(w[0].isupper() for w in words) and (expecting or len(words) > 1):
+            found.append((2, len(words), " ".join(words)))
+    if expecting:
+        for clause in re.split(r"[.,?!;]\s*|\s+(?:and|but)\s+|\s+(?=it's |that's )", raw):
+            c = re.sub(r"^" + _FILLER, "", clause.strip(), flags=re.I)
+            c = re.sub(r"^" + _SOFT + r"\s+", "", c, flags=re.I).strip()
+            words = _name_words(c)
+            if words and len(words) <= 3 and (len(words) == len(c.split()) or len(words) == 2):
+                found.append((1, len(words), " ".join(words)))
+    if not found:
         return None
-    words = []
-    for w in re.split(r"[.,]\s|\s+", cand):
-        w = w.strip(".,'’-")
-        if not w or w.lower() in _NOT_NAME or not re.fullmatch(r"[^\W\d_][\w'’-]*", w):
-            break
-        words.append(w)
-    limit = 3 if m or expecting else 0
-    if not words or len(words) > limit + 1:
-        return None
-    if expecting and not m and len(re.findall(r"\w+", cand)) > len(words) + 3:
-        return None  # a sentence, not a name
-    return " ".join(w[0].upper() + w[1:] for w in words)
+    name = max(found, key=lambda f: (min(f[1], 2), f[0]))[2]
+    return " ".join(w[0].upper() + w[1:] for w in name.split())
