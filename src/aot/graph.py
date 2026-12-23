@@ -102,6 +102,8 @@ class Graph(BaseModel):
     tasks: dict[str, Task]
     answers: dict[str, Answer]
     common: dict[str, str]
+    replies: dict[str, list[tuple[str, int]]] = {}
+    """Ways to say it, taken from whole calls, and how usual each one is. The key is a line, or several joined with +."""
 
     def intents(self) -> dict[str, str]:
         return {**{t.name: t.description for t in self.tasks.values()},
@@ -124,9 +126,11 @@ class Graph(BaseModel):
         return out
 
 
-    def parts(self, line: str) -> list[str]:
+    def ways(self, key: str) -> list[tuple[str, int]]:
+        return self.replies.get(key) or [(self.lines()[key], 1)]
+
+    def parts(self, text: str) -> list[str]:
         """A line as it is recorded. When it has an open value, only the sentence with the value is spoken live."""
-        text = self.lines()[line]
         return re.split(r"(?<=[.?!])\s+", text) if any(kind(self.variables[n]) == "open" for n in names_in(text)) else [text]
 
 

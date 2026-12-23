@@ -1,6 +1,8 @@
 """One call: the stages wired together, in text. The bot and the evals both use this."""
 
 import datetime as dt
+import json
+import random
 import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
@@ -52,6 +54,8 @@ class Compiled:
         self.voice = VoiceRouter(bundle.clip)
         self.log: list[tuple[str, str]] = []
         self.turns: list[TurnStats] = []
+        self.used: dict[str, list[str]] = {}
+        """How each reply was said so far in this call."""
         self.last: list[Line] = []
         """Our last reply."""
         self.trace: list[dict] = []
@@ -67,12 +71,30 @@ class Compiled:
     def read(self, text: str) -> Reading:
         return self.reader.read(text, self.rt.state())
 
-    def _lines(self, turn: int, say: Say | str) -> list[Line]:
-        texts = [say] if isinstance(say, str) else self.bundle.texts(say)
+    def _way(self, key: str) -> str:
+        """One of the agent's own ways to say this. Low temperature: the usual one. High: as varied as the model was.
+        It doesn't say the same thing twice while it has another way, as a model that sees the conversation wouldn't."""
+        ways, used, t = self.bundle.graph.ways(key), self.used.setdefault(key, []), self.agent.temperature
+        if t <= 0:
+            return ways[0][0]
+        if len(used) >= len(ways):
+            del used[:-1]
+        left = [(w, n) for w, n in ways if w not in used] or ways
+        top = max(n for _, n in left)
+        used.append(random.choices([w for w, _ in left], [(n / top) ** (1 / t) for _, n in left])[0])
+        return used[-1]
+
+    def _lines(self, turn: int, say: list[Say] | str) -> list[Line]:
+        if isinstance(say, str):
+            texts = [say]
+        else:
+            whole = "+".join(s.line for s in say)
+            groups = [(whole, {k: v for s in say for k, v in s.vars.items()})] if whole in self.bundle.graph.replies else [(s.line, s.vars) for s in say]
+            texts = [t for key, vars in groups for t in self.bundle.texts(self._way(key), vars)]
         return [self.voice.pick(self.note(Speech(turn=turn, text=t, voice=self.agent.voice))) for t in texts]
 
     def greeting(self) -> Line:
-        line = self._lines(0, Say("greeting"))[0]
+        line = self._lines(0, [Say("greeting")])[0]
         self.log.append(("agent", line.text))
         return line
 
@@ -109,19 +131,18 @@ class Compiled:
                 self.log.append(("agent", " ".join(st.said)))
             self.note(Done(turn=turn.id, llm=st.llm, tools=[(name, outcome) for name, _, outcome in st.calls], think_ms=round(st.think_ms)))
 
-    async def _say(self, turn: Turn, reading: Reading, route, st: TurnStats) -> AsyncIterator[Say | str]:
+    async def _say(self, turn: Turn, reading: Reading, route, st: TurnStats) -> AsyncIterator[list[Say] | str]:
         if route.lane == "quiet":
             return
         move = self.rt.take(turn.text, reading)
         st.calls, st.end = move.calls, move.end
-        for s in move.say:
-            yield s
+        if move.say:
+            yield move.say
         if not move.declined:
             return
         if self.note(self.router.declined()).lane == "sorry":
             st.end = self.rt.misses >= 3
-            for s in [Say("common.give_up")] if st.end else [Say("common.not_understood"), *self.rt.resume()]:
-                yield s
+            yield [Say("common.give_up")] if st.end else [Say("common.not_understood"), *self.rt.resume()]
             return
         st.llm, said = True, False
         waiting = self.rt.pending.say
@@ -132,17 +153,16 @@ class Compiled:
                 if back:
                     st.llm_usd = self.llm.usd
                     st.calls, st.end, st.rescued = st.calls + back.calls, back.end, True
-                    for s in back.say:
-                        yield s
+                    if back.say:
+                        yield back.say
                     return
             else:
                 said = True
                 yield x
         st.llm_usd = self.llm.usd
-        if not said:
-            yield Say("common.not_understood")
-        for s in self.rt.resume():
-            yield s
+        rest = [*([] if said else [Say("common.not_understood")]), *self.rt.resume()]
+        if rest:
+            yield rest
 
 
 BASELINE = """

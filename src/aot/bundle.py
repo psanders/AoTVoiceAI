@@ -23,7 +23,8 @@ def clip_file(voice: str, text: str) -> str:
 def expand(graph: Graph, limit: int = CLIP_LIMIT) -> tuple[dict[str, list[str]], dict[str, str]]:
     """Every sentence to record per line, and the lines that stay live with the reason."""
     clips, live = {}, {}
-    for line, text in ((n, p) for n in graph.lines() for p in graph.parts(n)):
+    texts = [*graph.lines().items(), *((k, w) for k, ways in graph.replies.items() for w, _ in ways)]
+    for line, text in ((k, p) for k, w in dict.fromkeys(texts) for p in graph.parts(w)):
         names = names_in(text)
         schemas = [graph.variables[n] for n in names]
         if any(V.kind(s) == "open" for s in schemas):
@@ -59,12 +60,12 @@ class Bundle:
         self.graph, self.voice = Graph.model_validate(d["graph"]), d["voice"]
         self.matcher = Matcher.load(self.path / "matcher.npz")
 
-    def texts(self, say: Say) -> list[str]:
+    def texts(self, text: str, vars: dict[str, str]) -> list[str]:
         """What to say, in the pieces it was recorded in."""
-        return [render(self.graph, p, say.vars) for p in self.graph.parts(say.line)]
+        return [render(self.graph, p, vars) for p in self.graph.parts(text)]
 
     def text(self, say: Say) -> str:
-        return " ".join(self.texts(say))
+        return " ".join(self.texts(self.graph.lines()[say.line], say.vars))
 
     def clip(self, voice: str, text: str) -> bytes | None:
         """The recording of these words in this voice, if there is one."""

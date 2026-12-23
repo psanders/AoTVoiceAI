@@ -6,6 +6,7 @@ import random
 import re
 import time
 import wave
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
@@ -15,9 +16,10 @@ import yaml
 from pydantic import BaseModel
 
 from . import spend, tts
+from . import values as V
 from .bundle import CLIP_LIMIT, clip_file, expand
 from .config import Agent
-from .graph import COMMON, CONTROLS, OFF_MAP, Draft, Graph, build, problems
+from .graph import COMMON, CONTROLS, OFF_MAP, Draft, Graph, build, names_in, problems
 from .nlu import Matcher
 
 MODEL = "claude-opus-5-6"
@@ -66,6 +68,47 @@ Lines
   can only notice a misheard value when it is said.
 - Follow the order and the rules the prompt gives for each task.
 """
+
+
+TIMES = 8  # how often each moment comes up in the calls we write
+WAYS = 6  # the most ways to say one thing
+VARIED = 50  # the most recordings one way may need. Lines with more keep one wording
+
+
+class Moment(BaseModel):
+    """A point of a call where the agent speaks."""
+    key: str
+    note: str
+    """What the reply has to do."""
+    callers: list[str]
+    """What a caller may just have said."""
+    asks: bool | None
+    """The reply must end in a question, must not, or may."""
+    facts: str
+    """The line it stands for."""
+
+
+class Reply(BaseModel):
+    id: str
+    say: str
+
+
+class Side(BaseModel):
+    replies: list[Reply]
+
+
+class Rating(BaseModel):
+    number: int
+    usual: int
+
+
+class Verdict(BaseModel):
+    key: str
+    good: list[Rating]
+
+
+class Verdicts(BaseModel):
+    items: list[Verdict]
 
 
 class Phrases(BaseModel):
@@ -144,6 +187,143 @@ async def phrasings(client, agent: Agent, g: Graph, per: int) -> dict[str, list[
     return {k: list(dict.fromkeys(v)) for k, v in got.items()}
 
 
+def moments(g: Graph, examples: dict[str, list[str]]) -> dict[str, Moment]:
+    """Where the agent speaks. The greeting and the goodbye stay as their owner wrote them."""
+    out, lines, more = {}, g.lines(), "+common.anything_else"
+    alone = "Stop there, with no question and no offer: the program asks its own question right after."
+    offer = "You may also offer more help, or just stop."
+
+    def add(key, note, callers, asks, facts):
+        if _count(g, facts) <= VARIED:
+            out[key] = Moment(key=key, note=note, callers=callers, asks=asks, facts=facts)
+    for a in g.answers:
+        add(f"answer.{a}{more}", f"Answer. {offer}", examples[a], None, lines[f"answer.{a}"])
+        add(f"answer.{a}", f"Answer. {alone}", examples[a], False, lines[f"answer.{a}"])
+    add(f"common.welcome{more}", f"{COMMON['welcome']} {offer}", examples["thanks"], None, lines["common.welcome"])
+    add(f"common.stopped{more}", f"{COMMON['stopped']} {offer}", examples["stop_task"], None, lines["common.stopped"])
+    add("common.welcome", f"{COMMON['welcome']} {alone}", examples["thanks"], False, lines["common.welcome"])
+    line = lines["common.how_help"]  # also said in the middle of a call, after a yes to "anything else?"
+    add("common.how_help", f"{COMMON['how_help']} The call has already started, so don't greet.", examples["affirm"], True, line)
+    for name, intent in (("what_change", "deny"), ("not_understood", OFF_MAP), ("give_up", OFF_MAP), ("anything_else", "inform")):
+        line = lines[f"common.{name}"]
+        add(f"common.{name}", COMMON[name], examples[intent], line.endswith("?"), line)
+    for t in g.tasks:
+        for n in (n for n in lines if n.startswith(t + ".")):
+            add(n, f"Do what this does: {lines[n]}", examples[t] if n == f"{t}.0" else ["(answers you)"], lines[n].endswith("?"), lines[n])
+    return out
+
+
+def _count(g: Graph, text: str) -> int:
+    n = 1
+    for s in (g.variables[v] for v in names_in(text)):
+        n *= VARIED + 1 if V.kind(s) == "open" else len(s["enum"])
+    return n
+
+
+def whole_calls(g: Graph, ms: dict[str, Moment]) -> list[list[tuple[str, str]]]:
+    """Calls through the graph, as (what the caller says, line id), until every moment has come up often enough."""
+    rng, seen, lines, more, calls = random.Random(7), Counter(), g.lines(), "+common.anything_else", []
+    rare = lambda keys: min(keys, key=lambda k: (seen[k], rng.random()))
+    tasks = list(g.tasks.values())
+    while min(seen[k] for k in ms) < TIMES and len(calls) < 200:
+        call: list[tuple[str, str]] = []
+
+        def turn(key):
+            seen[key] += 1
+            call.append((rng.choice(ms[key].callers) if key in ms else "(answers you)", key))
+        answers = [f"answer.{a}" for a in g.answers]
+        if rng.random() < 0.2:
+            turn("common.how_help")
+        for _ in range(rng.choice([0, 1, 2, 3])):
+            turn(rare([a + more for a in answers]))
+        task = tasks[len(calls) % len(tasks)]
+        for i, s in enumerate(task.steps):
+            here = f"{task.name}.{i}"
+            if s.kind == "call":
+                said = [f"{here}.{o.outcome}" for o in s.outcomes if o.say]
+                if said and (rng.random() < 0.6 or s.outcomes[0].then == "finish"):
+                    turn(rare(said))
+                continue
+            turn(here)
+            if s.kind == "collect" and rng.random() < 0.4:
+                turn(f"{here}.invalid")
+            if rng.random() < 0.5:
+                turn(rare([*answers, "common.welcome", "common.not_understood", "common.what_change"]))
+        turn(rare([f"common.welcome{more}", f"common.stopped{more}", "common.anything_else", "common.give_up", rare([a + more for a in answers])]))
+        calls.append(call)
+    return calls
+
+
+def usable(m: Moment, way: str) -> bool:
+    """It has the same values, asks or tells as it should, and can be read out loud."""
+    if m.asks is None and "?" in way and "else" not in way.split("?")[-2].split(".")[-1].lower():
+        return False  # "Would you like to book one?": the graph only knows what to do with a yes to a general offer
+    return (bool(way) and sorted(names_in(way)) == sorted(names_in(m.facts)) and (m.asks is None or ("?" in way) == m.asks)
+            and (not m.asks or way.endswith("?")) and not re.search(r"[0-9$%&*#—\n]", way))
+
+
+PLAY = """You are the voice of a phone agent, described below. You get several calls. In each, a program has decided what every
+reply of yours must do. Write your side of each call, from start to end, the way a very good receptionist would really say it.
+
+- Read the whole call first. Every reply has to sound right after what was said before it, in that call.
+- Talk like a person: react to what the caller said when it is natural, and just answer when it isn't. Vary how you open and how
+  long you talk. Many good replies are only a few words.
+- Within a call don't use the same phrase twice: not to open, not to ask, not to offer more help. Offer more help only now and then.
+- The calls are different days: don't settle on one way to do the same thing.
+- Your words are recorded and played in other calls at the same point. So never mention what only this caller said, such as a
+  name, a reason or a service that isn't in the note, and don't point back ("as I said", "again").
+- Do all of what the note says and nothing more. Every fact in it stays. Add no other facts, offers or promises.
+- An offer of more help is general ("anything else?"), never about one thing ("would you like to book one?").
+- Keep each {placeholder} exactly as it is, once. Numbers as words. No symbols and no dashes."""
+
+CHECK = """You check what a phone agent may say. For each moment you get the line that is known to be right, what the reply has
+to do, and numbered replies. Return only the good ones. A reply is good when it
+- tells the caller everything the line does, and nothing that isn't in the line or the prompt. Friendly words are fine, and so
+  is offering more help when the note allows it.
+- fits every caller at that moment, whatever they said just before, and makes sense the first time and the third time.
+- asks for the same thing as the line, so the same answers fit it.
+- sounds natural on the phone.
+For each good one give `usual`, from 1 to 100: out of 100 calls, how likely this agent is to say it about like this here."""
+
+
+async def replies(client, agent: Agent, g: Graph, examples: dict, file: Path, log: Callable) -> dict[str, list[tuple[str, int]]]:
+    """How the agent would say everything, taken from whole calls. Kept in a file until the agent or the graph changes."""
+    ms = moments(g, examples)
+    of = [_source(agent), PLAY, {k: [m.note, m.facts] for k, m in ms.items()}]
+    old = json.loads(file.read_text()) if file.exists() else {}
+    if old.get("of") == of:
+        return {k: [(w, n) for w, n in v] for k, v in old["ways"].items()}
+    calls, lines, said = whole_calls(g, ms), g.lines(), {k: Counter() for k in ms}
+    log(f"  writing the agent's side of {len(calls)} calls, {sum(map(len, calls))} replies")
+
+    def script(n: int, call) -> str:
+        out = [f"CALL {n}", f"you: {agent.first_message}"]
+        for i, (caller, key) in enumerate(call):
+            out += [f"caller: {caller}", f"[{n}.{i}] {ms[key].note} The facts: {ms[key].facts}" if key in ms else f"you: {lines[key]}"]
+        return "\n".join(out)
+    async with asyncio.TaskGroup() as tg:
+        parts = [tg.create_task(ask(client, PLAY, f"{_source(agent)}\n\n" + "\n\n".join(script(n, calls[n]) for n in range(i, min(i + 8, len(calls)))) +
+                                    "\n\nWrite a reply for every [number], with that number as its id.", Side, "playing calls")) for i in range(0, len(calls), 8)]
+    for r in (r for p in parts for r in p.result().replies):
+        n, i = map(int, r.id.strip("[]").split("."))
+        key = calls[n][i][1]
+        if key in ms and usable(ms[key], r.say.strip()):
+            said[key][r.say.strip()] += 1
+    ways = {k: list(c) for k, c in said.items()}
+    show = lambda k: f"{k}\nline: {ms[k].facts}\nit has to: {ms[k].note}\n" + "\n".join(f"{i}. {w}" for i, w in enumerate(ways[k]))
+    keys = [k for k in ms if ways[k]]
+    checked = await asyncio.gather(*(ask(client, CHECK, f"{_source(agent)}\n\n" + "\n\n".join(map(show, keys[i:i + 20])), Verdicts, "checking replies")
+                                     for i in range(0, len(keys), 20)))
+    got = {}
+    for v in (v for c in checked for v in c.items if v.key in ways):
+        good = sorted(((ways[v.key][r.number], max(1, r.usual)) for r in v.good if r.number < len(ways[v.key])), key=lambda x: -x[1])
+        if good:
+            got[v.key] = good[:min(WAYS, max(2, 200 // _count(g, ms[v.key].facts)))]
+    log(f"  kept {sum(map(len, got.values()))} of {sum(map(len, ways.values()))}; one wording only: {sorted(set(ms) - set(got)) or 'none'}")
+    file.write_text(json.dumps({"of": of, "ways": got}, indent=1))
+    return got
+
+
 async def record(agent: Agent, texts: list[str], folder: Path, log: Callable) -> int:
     folder.mkdir(parents=True, exist_ok=True)
     todo = [t for t in dict.fromkeys(texts) if not (folder / clip_file(agent.voice, t)).exists()]
@@ -201,6 +381,7 @@ async def compile_agent(agent: Agent, out: Path, limit: int = CLIP_LIMIT, per: i
             log("2/4 writing phrasings")
             examples = await phrasings(client, agent, g, per)
             ex.write_text(json.dumps(examples, indent=1))
+        g.replies = await replies(client, agent, g, examples, out / "replies.json", log)
     # A synonym that shows up when callers say yes, no or never mind ("let me check") would be heard by mistake.
     small = " | ".join(p.lower() for c in CONTROLS for p in examples[c] if c != "inform")
     for v, words in g.synonyms.items():
@@ -219,6 +400,7 @@ async def compile_agent(agent: Agent, out: Path, limit: int = CLIP_LIMIT, per: i
     report = {
         "agent": agent.name, "tasks": list(g.tasks), "answers": list(g.answers),
         "phrasings": sum(map(len, examples.values())), "lines": len(g.lines()),
+        "ways": sum(len(g.ways(k)) for k in {**g.lines(), **g.replies}),
         "clips": len(wanted), "clips_recorded_now": new,
         "clips_per_line": {k: len(v) for k, v in clips.items() if len(v) > 1}, "live_lines": live,
         "min_prob": round(m.min_prob, 2), "min_sim": round(m.min_sim, 2),

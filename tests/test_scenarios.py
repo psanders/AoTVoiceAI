@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from aot.bundle import Bundle
+from aot.bundle import Bundle, expand
 from aot.config import load_agent
 from aot.session import Compiled
 
@@ -19,7 +19,15 @@ pytestmark = pytest.mark.skipif(not BUNDLE.exists(), reason="run aot compile fir
 
 @pytest.fixture(scope="module")
 def bundle():
-    return Bundle(BUNDLE)
+    b = Bundle(BUNDLE)
+    b.graph.replies = {}  # these check the path through the graph, by its own lines
+    return b
+
+
+def test_everything_the_agent_can_say_is_recorded():
+    b = Bundle(BUNDLE)
+    clips, _ = expand(b.graph)
+    assert not [t for texts in clips.values() for t in texts if b.clip(b.voice, t) is None]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["ref"] for c in CASES])
