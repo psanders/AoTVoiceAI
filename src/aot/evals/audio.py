@@ -249,8 +249,22 @@ async def run(client: anthropic.AsyncAnthropic, agent: Agent, bundle: Bundle, go
 
     async with httpx.AsyncClient() as http:
         async def guarded(i, goal, b):
+            name = f"call {i} {'compiled' if b else 'usual'}"
             async with gate:
-                return await one(client, http, agent, b, goal, CALLER_VOICES[i % 2])
+                for attempt in (1, 2):
+                    # A problem in this test harness must not stop the other calls, or count against an agent.
+                    task = asyncio.create_task(one(client, http, agent, b, goal, CALLER_VOICES[i % 2]))
+                    await asyncio.wait({task}, timeout=CALL_LIMIT + 60)
+                    if task.done() and not task.exception():
+                        r = task.result()
+                        print(f"{name}: {r['secs']} s {r['problem']}", flush=True)
+                        return r
+                    why = repr(task.exception()) if task.done() else "stuck"
+                    task.cancel()
+                    failures.append({"call": i, "system": name.split()[-1], "attempt": attempt, "why": why})
+                    print(f"{name}: harness problem on try {attempt}: {why[:300]}", flush=True)
 
-        rows = await asyncio.gather(*(guarded(i, g, b) for i, g in enumerate(goals) for b in (bundle, None)))
-    return {"summary": {s: summary([r for r in rows if r["system"] == s]) for s in ("compiled", "usual")}, "rows": rows}
+        failures: list[dict] = []
+        rows = [r for r in await asyncio.gather(*(guarded(i, g, b) for i, g in enumerate(goals) for b in (bundle, None))) if r]
+    return {"summary": {s: summary([r for r in rows if r["system"] == s]) for s in ("compiled", "usual")}, "rows": rows,
+            "harness_failures": failures}

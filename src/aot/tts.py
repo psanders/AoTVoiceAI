@@ -21,7 +21,12 @@ def _req(voice: str, rate: int = RATE) -> dict:
 async def speak(client: httpx.AsyncClient, voice: str, text: str, what: str = "clips", rate: int = RATE) -> bytes:
     spend.check()
     for attempt in range(4):
-        r = await client.post(URL, json={"text": text}, timeout=60, **_req(voice, rate))
+        try:
+            r = await client.post(URL, json={"text": text}, timeout=60, **_req(voice, rate))
+        except httpx.RemoteProtocolError:  # Deepgram closed an idle connection
+            if attempt == 3:
+                raise
+            continue
         if r.status_code != 429 and r.status_code < 500:
             break
         import asyncio
@@ -33,8 +38,16 @@ async def speak(client: httpx.AsyncClient, voice: str, text: str, what: str = "c
 
 async def stream(client: httpx.AsyncClient, voice: str, text: str, what: str = "live") -> AsyncIterator[bytes]:
     spend.check()
-    async with client.stream("POST", URL, json={"text": text}, timeout=30, **_req(voice)) as r:
-        r.raise_for_status()
-        spend.tts(what, len(text))
-        async for chunk in r.aiter_bytes(RATE * 2 // 25):  # 40 ms
-            yield chunk
+    for last in (False, True):
+        started = False
+        try:
+            async with client.stream("POST", URL, json={"text": text}, timeout=30, **_req(voice)) as r:
+                r.raise_for_status()
+                spend.tts(what, len(text))
+                async for chunk in r.aiter_bytes(RATE * 2 // 25):  # 40 ms
+                    started = True
+                    yield chunk
+            return
+        except httpx.RemoteProtocolError:  # Deepgram closed an idle connection
+            if last or started:
+                raise
