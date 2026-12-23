@@ -113,9 +113,12 @@ class Done(Message):
 
 
 class Waited(Message):
-    """From the caller's last sound to our first, measured in their browser."""
+    """How long an answer took, measured in the caller's browser."""
     turn: int
     ms: int
+    """From their last sound to our first: what the caller feels, with the time to recognize the speech."""
+    response_ms: int
+    """From the end of their turn to our first sound: the agent's own part, and what the playground shows."""
 
 
 @dataclass

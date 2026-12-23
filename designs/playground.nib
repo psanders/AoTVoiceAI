@@ -327,7 +327,7 @@
          "children": [
           {
            "type": "text",
-           "content": "420 ms",
+           "content": "150 ms",
            "fontFamily": "Roboto Mono",
            "fontSize": 24,
            "fontWeight": "400",
@@ -336,7 +336,7 @@
           },
           {
            "type": "text",
-           "content": "p50 wait",
+           "content": "p50 response",
            "fontFamily": "Poppins",
            "fontSize": 13,
            "fontWeight": "400",
@@ -672,7 +672,7 @@
          "children": [
           {
            "type": "text",
-           "content": "420 ms",
+           "content": "150 ms",
            "fontFamily": "Roboto Mono",
            "fontSize": 24,
            "fontWeight": "400",
@@ -681,7 +681,7 @@
           },
           {
            "type": "text",
-           "content": "p50 wait",
+           "content": "p50 response",
            "fontFamily": "Poppins",
            "fontSize": 13,
            "fontWeight": "400",
@@ -989,7 +989,7 @@
       },
       {
        "type": "text",
-       "content": "Answered by the NLU runtime in 430 ms.",
+       "content": "Answered by the NLU runtime in 160 ms.",
        "fontFamily": "Poppins",
        "fontSize": 17,
        "fontWeight": "400",
@@ -1082,7 +1082,7 @@
          "children": [
           {
            "type": "text",
-           "content": "425 ms",
+           "content": "155 ms",
            "fontFamily": "Roboto Mono",
            "fontSize": 24,
            "fontWeight": "400",
@@ -1091,7 +1091,7 @@
           },
           {
            "type": "text",
-           "content": "p50 wait",
+           "content": "p50 response",
            "fontFamily": "Poppins",
            "fontSize": 13,
            "fontWeight": "400",
@@ -1410,7 +1410,7 @@
       },
       {
        "type": "text",
-       "content": "Not planned for, so the live LLM answered in 2,910 ms.",
+       "content": "Not planned for, so the live LLM answered in 1,440 ms.",
        "fontFamily": "Poppins",
        "fontSize": 17,
        "fontWeight": "400",
@@ -1503,7 +1503,7 @@
          "children": [
           {
            "type": "text",
-           "content": "430 ms",
+           "content": "160 ms",
            "fontFamily": "Roboto Mono",
            "fontSize": 24,
            "fontWeight": "400",
@@ -1512,7 +1512,7 @@
           },
           {
            "type": "text",
-           "content": "p50 wait",
+           "content": "p50 response",
            "fontFamily": "Poppins",
            "fontSize": 13,
            "fontWeight": "400",

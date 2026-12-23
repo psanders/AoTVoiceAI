@@ -38,7 +38,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 <header><div><svg viewBox="0 0 16 16" role="img" aria-label="Fonoster"><path d="M0 8A8 8 0 0 1 8 0A8 8 0 0 1 16 8A8 8 0 0 1 8 16H0Z" fill="#fff"/></svg><b>Fonoster Ahead-of-Time Voice AI:</b> {{agent}}</div><div><span id="clock"></span><button id="end" hidden>End call</button></div></header>
 <main id="turns" aria-live="polite"></main>
 <div id="msg" role="status"></div>
-<div id="totals"><div><b id="nlu">0</b>NLU runtime answers</div><div><b id="llm">0</b>Live LLM answers</div><div><b id="p50">–</b>p50 wait</div></div>
+<div id="totals"><div><b id="nlu">0</b>NLU runtime answers</div><div><b id="llm">0</b>Live LLM answers</div><div title="From the end of the caller's turn to the agent's first sound"><b id="p50">–</b>p50 response</div></div>
 <button id="go">Start call</button>
 <script>
 const $=q=>document.querySelector(q),now=()=>performance.now();
@@ -93,12 +93,12 @@ const mic=new Ear(.012),agent=new Ear(.004);
 
 // ---- The call as it happens. The server sends each decision; see contracts.py.
 let call=null;
-const fresh=()=>({at:now(),turn:0,open:false,playing:null,due:null,lane:'',waits:[],nlu:0,llm:0});
+const fresh=()=>({at:now(),turn:0,open:false,playing:null,due:null,ended:0,lane:'',times:[],nlu:0,llm:0});
 function state(){const t=now();if(!call?.pc)return'idle';if(call.playing&&t-agent.heard<900)return call.playing.live?'live':'recorded';
  if(call.due!=null)return'think';if(t-mic.heard<180)return'caller';return call.open&&t-mic.heard<2600?'think':'idle'}
 const show={
  Heard(m){if(!m.text||m.kind=='end')return;call.open=true;call.playing=null;if(!(item?.who=='caller'&&!item.done))begin('caller','Caller is talking');write(item,m.text)},
- Turn(m){call.turn=m.id;call.open=false;call.due=m.id;call.playing=null;call.lane='';if(!(item?.who=='caller'&&!item.done))begin('caller','Caller is talking');write(item,m.text);finish()},
+ Turn(m){call.turn=m.id;call.open=false;call.due=m.id;call.ended=now();call.playing=null;call.lane='';if(!(item?.who=='caller'&&!item.done))begin('caller','Caller is talking');write(item,m.text);finish()},
  Route(m){call.lane=m.lane;if(m.lane=='quiet')call.due=null},
  Playing(m){if(m.turn<call.turn)return;const first=!(item?.who=='agent'&&item.turn==m.turn);
   if(first){begin('agent','');item.turn=m.turn;if(m.turn){call[call.lane=='llm'?'llm':'nlu']++;totals()}}
@@ -107,12 +107,12 @@ const show={
 };
 const say=ms=>{const s=ms.toLocaleString('en-US')+' ms';return{llm:call.playing?.live?`Not planned for, so the live LLM answered in ${s}.`:`The live LLM worked out what they meant in ${s}.`,
  sorry:`Didn't understand, so it said so in ${s}.`,again:`They talked over the answer, so it was said again in ${s}.`}[call.lane]??`Answered by the NLU runtime in ${s}.`};
-// The caller's wait: from their last sound to our first.
+// The agent's response: from the end of the caller's turn to our first sound. The whole wait, from their last sound, goes to the log.
 function meter(){const t=now();mic.listen(t);const before=agent.heard;agent.listen(t);
- if(call?.due!=null&&call.playing&&call.playing.turn==call.due&&agent.heard>before){const ms=Math.round(t-mic.heard),turn=call.due;call.due=null;
-  if(ms>0&&ms<15000){call.waits.push(ms);totals();item.how.textContent=say(ms);item.how.classList.add('on');send({type:'aot',stage:'Waited',turn,ms})}}
+ if(call?.due!=null&&call.playing&&call.playing.turn==call.due&&agent.heard>before){const ms=Math.round(t-mic.heard),response_ms=Math.round(t-call.ended),turn=call.due;call.due=null;
+  call.times.push(response_ms);totals();item.how.textContent=say(response_ms);item.how.classList.add('on');send({type:'aot',stage:'Waited',turn,ms,response_ms})}
  if(call)$('#clock').textContent=(s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`)((t-call.at)/1000|0)}
-function totals(){const s=[...call.waits].sort((a,b)=>a-b);$('#nlu').textContent=call.nlu;$('#llm').textContent=call.llm;
+function totals(){const s=[...call.times].sort((a,b)=>a-b);$('#nlu').textContent=call.nlu;$('#llm').textContent=call.llm;
  $('#p50').textContent=s.length?Math.round((s[(s.length-1)>>1]+s[s.length>>1])/2).toLocaleString('en-US')+' ms':'–'}
 
 // ---- The turns: one large in the center, the one before it small above.

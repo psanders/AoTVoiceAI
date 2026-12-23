@@ -230,7 +230,7 @@ async def bot(runner_args):
         @transport.event_handler("on_app_message")
         async def message(_transport, m, _sender):
             if not args.usual and isinstance(m, dict) and m.get("stage") == "Waited":
-                session.trace.append(as_dict(Waited(turn=m["turn"], ms=m["ms"])))
+                session.trace.append(as_dict(Waited(turn=m["turn"], ms=m["ms"], response_ms=m["response_ms"])))
 
         @transport.event_handler("on_client_connected")
         async def connected(_transport, _client):
